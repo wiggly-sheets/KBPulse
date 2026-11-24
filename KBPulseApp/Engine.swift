@@ -176,7 +176,11 @@ final class Engine {
             if let reactive {
                 guard isCurrent(id) else { return }
                 let reactiveHaptics: HapticPlayer = theme.haptics ? haptics : NoopHapticPlayer()
-                let ran = runReactive(ReactiveEngine(haptic: reactiveHaptics), cfg: reactive, id: id)
+                let ambient = reactive.blend && !theme.animations.isEmpty
+                    ? ThemeTimeline(animations: theme.animations)
+                    : nil
+                let ran = runReactive(ReactiveEngine(haptic: reactiveHaptics),
+                                      cfg: reactive, ambient: ambient, id: id)
                 guard isCurrent(id) else { return }
                 if ran { return }
                 // Tap unavailable (no Accessibility permission, or creation
@@ -192,7 +196,7 @@ final class Engine {
             let timeline = ThemeTimeline(animations: theme.animations)
             for step in timeline.steps {
                 guard isCurrent(id) else { return }
-                if theme.haptics { haptics.tap() }
+                if theme.haptics, step.haptic != .none { haptics.tap(step.haptic) }
                 let brightness = Float(min(1, max(0, step.brightness)))
                 let fade = Int32(max(0, step.fadeDuration.rounded()))
                 KBPAnimator.setBrightness(brightness, withDuration: fade)
@@ -232,7 +236,8 @@ final class Engine {
     }
 
     /// Runs `re` and keeps it reachable for `flash()` while it runs.
-    private func runReactive(_ re: ReactiveEngine, cfg: ReactiveMode, id: Int) -> Bool {
+    private func runReactive(_ re: ReactiveEngine, cfg: ReactiveMode,
+                             ambient: ThemeTimeline?, id: Int) -> Bool {
         reactiveEngineLock.lock()
         reactiveEngine = re
         reactiveEngineLock.unlock()
@@ -250,6 +255,7 @@ final class Engine {
         // A flash queued during stop must not fire after cancellation.
         guard isCurrent(id) else { return false }
         ov?(id)
-        return re.run(cfg: cfg, stale: { [weak self] in self?.isCurrent(id) != true })
+        return re.run(cfg: cfg, ambient: ambient,
+                      stale: { [weak self] in self?.isCurrent(id) != true })
     }
 }

@@ -186,9 +186,9 @@ final class KBPulseAppTests: XCTestCase {
     // MARK: - HookStore tests
 
     func testHookStoreAllowedActions() {
-        // agentAttention only allows breathing
+        // agentAttention allows breathing and activating its theme
         let allowed = HookStore.allowedActions(for: "agentAttention")
-        XCTAssertEqual(allowed, ["breathing"])
+        XCTAssertEqual(allowed, ["breathing", "activate"])
 
         // agentExit allows flash, pulse, hold, fade
         let allowedExit = HookStore.allowedActions(for: "agentExit")
@@ -196,11 +196,11 @@ final class KBPulseAppTests: XCTestCase {
 
         // musicVolume allows all actions
         let allowedVol = HookStore.allowedActions(for: "musicVolume")
-        XCTAssertEqual(allowedVol, ["flash", "pulse", "hold", "fade", "breathing"])
+        XCTAssertEqual(allowedVol, ["flash", "pulse", "hold", "fade", "breathing", "activate"])
 
         // appFrontmost allows all actions
         let allowedFront = HookStore.allowedActions(for: "appFrontmost")
-        XCTAssertEqual(allowedFront, ["flash", "pulse", "hold", "fade", "breathing"])
+        XCTAssertEqual(allowedFront, ["flash", "pulse", "hold", "fade", "breathing", "activate"])
     }
 
     func testHookStoreValidationMusicVolume() {
@@ -424,6 +424,45 @@ final class KBPulseAppTests: XCTestCase {
         XCTAssertNil(off.dictionary()["Haptics"])
     }
 
+    func testThemeExpansionFieldsRoundTrip() {
+        let theme = Theme(dictionary: [
+            "Name": "Expanded",
+            "Animations": [[
+                "Name": "Thump",
+                "Brightness": 1.0,
+                "Fade Duration": 100.0,
+                "Delay": 200.0,
+                "Haptic": "thump",
+                "Repeat": 3,
+                "Jitter": 0.25,
+            ]],
+            "Reactive": [
+                "Enabled": true,
+                "Tab Bump": 0.33,
+                "Escape Bump": 0.44,
+                "Delete Bump": 0.55,
+                "Navigation Bump": 0.66,
+                "Blend": true,
+                "Idle Dim": 4000.0,
+            ],
+        ])
+        XCTAssertEqual(theme.animations[0].haptic, .thump)
+        XCTAssertEqual(theme.animations[0].repeatCount, 3)
+        XCTAssertEqual(theme.animations[0].jitter, 0.25)
+        XCTAssertEqual(theme.reactive?.tabBump, 0.33)
+        XCTAssertEqual(theme.reactive?.escapeBump, 0.44)
+        XCTAssertEqual(theme.reactive?.deleteBump, 0.55)
+        XCTAssertEqual(theme.reactive?.navigationBump, 0.66)
+        XCTAssertEqual(theme.reactive?.blend, true)
+        XCTAssertEqual(theme.reactive?.idleDim, 4000)
+
+        let roundTrip = Theme(dictionary: theme.dictionary())
+        XCTAssertEqual(roundTrip.animations[0].haptic, .thump)
+        XCTAssertEqual(roundTrip.animations[0].repeatCount, 3)
+        XCTAssertEqual(roundTrip.reactive?.blend, true)
+        XCTAssertEqual(roundTrip.reactive?.idleDim, 4000)
+    }
+
     func testThemeValidationRequiresAnimationNamesAndValidURLs() {
         let theme = Theme(dictionary: [
             "Name": "Test",
@@ -632,6 +671,25 @@ final class KBPulseAppTests: XCTestCase {
 
         XCTAssertEqual(timeline.duration, 1000.75)
         XCTAssertEqual(timeline.steps.first?.fadeDuration, 1000.5)
+    }
+
+    func testTimelineRepeatsAndJittersDeterministically() {
+        let animation = Theme.Animation(
+            name: "Beat",
+            brightness: 1,
+            fadeDuration: 100,
+            delay: 200,
+            haptic: .click,
+            repeatCount: 3,
+            jitter: 0.5
+        )
+        let first = ThemeTimeline(animations: [animation])
+        let second = ThemeTimeline(animations: [animation])
+
+        XCTAssertEqual(first.steps.count, 3)
+        XCTAssertEqual(first, second)
+        XCTAssertTrue(first.steps.allSatisfy { $0.haptic == .click })
+        XCTAssertTrue(first.steps.allSatisfy { $0.delay >= 100 && $0.delay <= 300 })
     }
 
     // MARK: - Editor import and names

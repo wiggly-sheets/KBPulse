@@ -382,7 +382,17 @@ struct ThemesTab: View {
                             UnitSlider(label: "Space", value: reactiveBinding(\.spaceBump, default: 0.9))
                             UnitSlider(label: "Enter", value: reactiveBinding(\.enterBump, default: 0.9))
                             UnitSlider(label: "Modifier", value: reactiveBinding(\.modifierBump, default: 0.5))
+                            UnitSlider(label: "Tab", value: reactiveBinding(\.tabBump, default: 0.5))
+                            UnitSlider(label: "Escape", value: reactiveBinding(\.escapeBump, default: 0.6))
+                            UnitSlider(label: "Delete", value: reactiveBinding(\.deleteBump, default: 0.5))
+                            UnitSlider(label: "Navigation", value: reactiveBinding(\.navigationBump, default: 0.5))
                         }
+                        Toggle("Blend with animation loop", isOn: reactiveBinding(\.blend, default: false))
+                        MillisecondSlider(label: "Idle dim after", value: reactiveBinding(\.idleDim, default: 0))
+                        Text("Idle dim: 0 keeps the resting brightness. Above 0 fades to off after that much inactivity.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
                         ReactionCurveView(reactive: $session.theme.reactive)
                         ForEach(reactionIssues, id: \.description) { issue in
                             InlineIssue(issue: issue)
@@ -810,6 +820,16 @@ private struct AnimationEditorCard: View {
                 MillisecondField(label: "Fade", value: $animation.fadeDuration)
                 MillisecondField(label: "Hold after fade", value: $animation.delay)
             }
+            HStack(spacing: 16) {
+                Picker("Haptic", selection: $animation.haptic) {
+                    ForEach(HapticCue.allCases) { cue in
+                        Text(cue.title).tag(cue)
+                    }
+                }
+                Stepper("Repeat \(animation.repeatCount)",
+                        value: $animation.repeatCount, in: 1...20)
+            }
+            UnitSlider(label: "Random hold variation", value: $animation.jitter)
             ForEach(issues, id: \.description) { issue in
                 InlineIssue(issue: issue)
             }

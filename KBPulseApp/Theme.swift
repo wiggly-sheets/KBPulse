@@ -18,6 +18,33 @@ struct ThemeIssue: Equatable {
     }
 }
 
+enum HapticCue: String, CaseIterable, Identifiable {
+    case none
+    case tick
+    case click
+    case thump
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .none: "None"
+        case .tick: "Tick"
+        case .click: "Click"
+        case .thump: "Thump"
+        }
+    }
+
+    var intensity: Float {
+        switch self {
+        case .none: 0
+        case .tick: 0.55
+        case .click: 1.0
+        case .thump: 1.0
+        }
+    }
+}
+
 struct Theme {
     static let knownKeys: Set<String> = [
         "Name", "Description", "Author", "Version", "Homepage",
@@ -39,6 +66,7 @@ struct Theme {
     struct Animation: Identifiable {
         static let knownKeys: Set<String> = [
             "Name", "Description", "Brightness", "Fade Duration", "Delay",
+            "Haptic", "Repeat", "Jitter",
         ]
 
         let id = UUID()
@@ -47,17 +75,24 @@ struct Theme {
         var brightness = 0.0
         var fadeDuration = 0.0
         var delay = 0.0
+        var haptic: HapticCue = .none
+        var repeatCount = 1
+        var jitter = 0.0
         var unknown: [String: Any] = [:]
         var present: Set<String> = []
 
         init(name: String = "", comment: String = "", brightness: Double = 0,
              fadeDuration: Double = 0, delay: Double = 0,
+             haptic: HapticCue = .none, repeatCount: Int = 1, jitter: Double = 0,
              unknown: [String: Any] = [:], present: Set<String> = []) {
             self.name = name
             self.comment = comment
             self.brightness = brightness
             self.fadeDuration = fadeDuration
             self.delay = delay
+            self.haptic = haptic
+            self.repeatCount = repeatCount
+            self.jitter = jitter
             self.unknown = unknown
             self.present = present
         }
@@ -68,6 +103,9 @@ struct Theme {
             brightness = Self.number(dictionary["Brightness"]) ?? 0
             fadeDuration = Self.number(dictionary["Fade Duration"]) ?? 0
             delay = Self.number(dictionary["Delay"]) ?? 0
+            haptic = HapticCue(rawValue: Self.string(dictionary["Haptic"]) ?? "") ?? .none
+            repeatCount = max(1, Int(Self.number(dictionary["Repeat"]) ?? 1))
+            jitter = Self.number(dictionary["Jitter"]) ?? 0
             present = Set(dictionary.keys).intersection(Self.knownKeys)
             var extra: [String: Any] = [:]
             for (key, value) in dictionary where !Self.knownKeys.contains(key) {
@@ -85,6 +123,15 @@ struct Theme {
             dict["Brightness"] = brightness
             dict["Fade Duration"] = fadeDuration
             dict["Delay"] = delay
+            if haptic != .none || present.contains("Haptic") {
+                dict["Haptic"] = haptic.rawValue
+            }
+            if repeatCount != 1 || present.contains("Repeat") {
+                dict["Repeat"] = repeatCount
+            }
+            if jitter != 0 || present.contains("Jitter") {
+                dict["Jitter"] = jitter
+            }
             return dict
         }
 
@@ -158,6 +205,16 @@ struct Theme {
                     path: path,
                     message: "Animation \(index + 1) delay must be at least 0."))
             }
+            if animation.repeatCount < 1 {
+                issues.append(ThemeIssue(
+                    path: path,
+                    message: "Animation \(index + 1) repeat must be at least 1."))
+            }
+            if animation.jitter < 0 || animation.jitter > 1 {
+                issues.append(ThemeIssue(
+                    path: path,
+                    message: "Animation \(index + 1) jitter must be 0-1."))
+            }
         }
         if let reactive {
             let unitValues: [(String, Double)] = [
@@ -166,6 +223,10 @@ struct Theme {
                 ("Space bump", reactive.spaceBump),
                 ("Enter bump", reactive.enterBump),
                 ("Modifier bump", reactive.modifierBump),
+                ("Tab bump", reactive.tabBump),
+                ("Escape bump", reactive.escapeBump),
+                ("Delete bump", reactive.deleteBump),
+                ("Navigation bump", reactive.navigationBump),
             ]
             for (label, value) in unitValues where value < 0 || value > 1 {
                 issues.append(ThemeIssue(
@@ -176,6 +237,11 @@ struct Theme {
                 issues.append(ThemeIssue(
                     path: "Reactive",
                     message: "Reactive decay must be at least 0."))
+            }
+            if reactive.idleDim < 0 {
+                issues.append(ThemeIssue(
+                    path: "Reactive",
+                    message: "Reactive idle dim must be at least 0."))
             }
         }
         return issues
@@ -338,6 +404,12 @@ struct ReactiveMode {
     var spaceBump = 0.9     // distinct bump for space
     var enterBump = 0.9     // distinct bump for return / keypad enter
     var modifierBump = 0.5  // distinct bump for modifier press
+    var tabBump = 0.5
+    var escapeBump = 0.6
+    var deleteBump = 0.5
+    var navigationBump = 0.5
+    var blend = false       // mix the animation loop under key bumps
+    var idleDim = 0.0       // ms after the last key before dimming to 0; 0 is off
 
     /// Nil when the theme has no usable reactive section (missing or
     /// disabled): the engine then runs the animation loop as before.
@@ -355,6 +427,12 @@ struct ReactiveMode {
         if let value = Self.number(section["Space Bump"]) { spaceBump = value }
         if let value = Self.number(section["Enter Bump"]) { enterBump = value }
         if let value = Self.number(section["Modifier Bump"]) { modifierBump = value }
+        if let value = Self.number(section["Tab Bump"]) { tabBump = value }
+        if let value = Self.number(section["Escape Bump"]) { escapeBump = value }
+        if let value = Self.number(section["Delete Bump"]) { deleteBump = value }
+        if let value = Self.number(section["Navigation Bump"]) { navigationBump = value }
+        if let value = section["Blend"] as? Bool { blend = value }
+        if let value = Self.number(section["Idle Dim"]) { idleDim = value }
     }
 
     func dictionary() -> [String: Any] {
@@ -364,7 +442,13 @@ struct ReactiveMode {
          "Floor": floor,
          "Space Bump": spaceBump,
          "Enter Bump": enterBump,
-         "Modifier Bump": modifierBump]
+         "Modifier Bump": modifierBump,
+         "Tab Bump": tabBump,
+         "Escape Bump": escapeBump,
+         "Delete Bump": deleteBump,
+         "Navigation Bump": navigationBump,
+         "Blend": blend,
+         "Idle Dim": idleDim]
     }
 
     private static func number(_ value: Any?) -> Double? {

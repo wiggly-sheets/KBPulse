@@ -61,8 +61,9 @@
 //              "fade"    — fade out and hold dark for 1 s.
 //              "breathing" — switch to the hook theme (agent while it runs,
 //                            system event for 30 seconds).
+//              "activate" — make the hook theme the selected theme.
 //              "agentExit" allows flash, pulse, hold, and fade.
-//              "agentAttention" allows breathing only.
+//              "agentAttention" allows breathing and activate.
 //              All new system events allow all actions.
 //    theme    — profile to switch to while the hook fires; empty string
 //               keeps the current one.
@@ -193,6 +194,7 @@ enum HookStore {
         "hold": "Hold",
         "fade": "Fade out",
         "breathing": "Breathe with theme",
+        "activate": "Activate theme",
     ]
 
     static func hookTypeDisplayName(_ hookType: String) -> String {
@@ -204,12 +206,12 @@ enum HookStore {
     }
 
     /// All supported actions.
-    static let actions = ["flash", "pulse", "hold", "fade", "breathing"]
+    static let actions = ["flash", "pulse", "hold", "fade", "breathing", "activate"]
 
     /// Returns the actions allowed for a hook type.
     static func allowedActions(for hookType: String) -> [String] {
         switch hookType {
-        case "agentAttention": return ["breathing"]
+        case "agentAttention": return ["breathing", "activate"]
         case "agentExit": return ["flash", "pulse", "hold", "fade"]
         case "appFrontmost", "screenLock", "screenUnlock", "idleThreshold", "musicVolume", "musicPlayback": return actions
         default: return actions
@@ -231,8 +233,8 @@ enum HookStore {
             let names = allowed.map(actionDisplayName).joined(separator: ", ")
             return "Effect must be one of \(names)."
         }
-        if hook.hookType == "agentAttention" && hook.action != "breathing" {
-            return "This event can only use the Breathe with theme effect."
+        if hook.hookType == "agentAttention" && !["breathing", "activate"].contains(hook.action) {
+            return "This event can only use the Breathe with theme or Activate theme effect."
         }
         if isAgentType(hook.hookType) {
             let trigger = hook.trigger.trimmingCharacters(in: .whitespaces)
@@ -278,9 +280,11 @@ enum HookStore {
                 return "Music playback cannot filter by app. Leave the trigger empty."
             }
         }
-        if hook.action == "breathing" {
+        if hook.action == "breathing" || hook.action == "activate" {
             guard !hook.theme.isEmpty else {
-                return "Breathe with theme needs a theme."
+                return hook.action == "breathing"
+                    ? "Breathe with theme needs a theme."
+                    : "Activate theme needs a theme."
             }
             guard themes.contains(hook.theme) else {
                 return "Theme \"\(hook.theme)\" does not exist."

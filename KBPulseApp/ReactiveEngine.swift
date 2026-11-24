@@ -23,7 +23,8 @@ final class ReactiveEngine {
         var timestamp = 0.0  // last keystroke time, ms since boot
         var seq = 0          // bump counter; identifies the last event
         var hasEvent = false
-        var onBump: (() -> Void)?
+        var idleApplied = false
+        var onBump: ((HapticCue) -> Void)?
     }
 
     private var tap: CFMachPort?
@@ -33,6 +34,8 @@ final class ReactiveEngine {
     private let stateLock = NSLock()
     private var pendingImpulse: Double?
     private var stale: (() -> Bool)?
+    private var ambient: ThemeTimeline?
+    private var ambientStart = 0.0
     private var lastTapCheck = 0.0
     private let haptic: HapticPlayer
 
@@ -77,21 +80,22 @@ final class ReactiveEngine {
         s.hasEvent = true
         s.lock.unlock()
         stateLock.unlock()
-        haptic.tap()
+        haptic.tap(.click)
     }
 
     /// Blocks the calling thread (must have a run loop) until `stale()` turns
     /// true, then tears down the tap and fades the backlight to rest.
     /// Returns false when the tap could not run (no Accessibility permission,
     /// or tap creation failed): the caller runs its fallback.
-    func run(cfg: ReactiveMode, stale: @escaping () -> Bool) -> Bool {
+    func run(cfg: ReactiveMode, ambient: ThemeTimeline? = nil, stale: @escaping () -> Bool) -> Bool {
         self.stale = stale
+        self.ambient = cfg.blend ? ambient : nil
         guard Self.isAccessibilityGranted(prompt: false) else { return false }
 
         let s = State()
         s.lock.lock()
         s.cfg = cfg
-        s.onBump = { [weak self] in self?.haptic.tap() }
+        s.onBump = { [weak self] cue in self?.haptic.tap(cue) }
         s.lock.unlock()
         stateLock.lock()
         state = s
@@ -128,6 +132,7 @@ final class ReactiveEngine {
             self?.tick()
         }
         if let timer { CFRunLoopAddTimer(CFRunLoopGetCurrent(), timer, .defaultMode) }
+        ambientStart = ProcessInfo.processInfo.systemUptime * 1000
         KBPAnimator.setBrightness(Float(min(1, max(0, cfg.floor))), withDuration: 2500)
         lastTapCheck = 0
         CFRunLoopRun()
@@ -168,23 +173,44 @@ final class ReactiveEngine {
         let seq = s.seq
         let hasEvent = s.hasEvent
         s.lock.unlock()
-        guard hasEvent else { return } // nothing struck; stay idle until the next event
-        let elapsed = ProcessInfo.processInfo.systemUptime * 1000 - timestamp
+        let elapsed = now - timestamp
+        let blend = cfg.blend && ambient != nil
+        let ambientLevel: Double = {
+            guard blend, let timeline = ambient else { return 0 }
+            let time = now - ambientStart
+            return timeline.brightness(at: timeline.duration > 0 ? time.truncatingRemainder(dividingBy: timeline.duration) : 0)
+        }()
+        let idle = cfg.idleDim > 0 && elapsed >= cfg.idleDim
+        if idle {
+            if !s.idleApplied {
+                KBPAnimator.setBrightness(0, withDuration: 1200)
+                s.idleApplied = true
+            }
+            return
+        }
+        guard hasEvent else {
+            if blend { KBPAnimator.setBrightness(Float(min(1, max(0, ambientLevel))), withDuration: 0) }
+            return
+        }
         if elapsed >= Double(cfg.decay) {
             // Write the resting level once, then stop writing until the next
             // event. Keep `hasEvent` if a newer bump landed during this tick.
-            KBPAnimator.setBrightness(Float(min(1, max(0, cfg.floor))), withDuration: 0)
+            let rest = blend ? max(cfg.floor, ambientLevel) : cfg.floor
+            KBPAnimator.setBrightness(Float(min(1, max(0, rest))), withDuration: 0)
             s.lock.lock()
             if s.seq == seq { s.hasEvent = false }
             s.lock.unlock()
             return
         }
-        KBPAnimator.setBrightness(Float(Self.brightness(elapsedMS: elapsed, amount: amount, floor: cfg.floor, decay: Double(cfg.decay))), withDuration: 0)
+        let envelope = Self.brightness(elapsedMS: elapsed, amount: amount, floor: cfg.floor, decay: Double(cfg.decay))
+        let level = blend ? max(envelope, ambientLevel) : envelope
+        KBPAnimator.setBrightness(Float(level), withDuration: 0)
     }
 
     private static let tapCallback: CGEventTapCallBack = { _, type, event, refcon -> Unmanaged<CGEvent>? in
         guard let refcon else { return nil }
         let s = Unmanaged<State>.fromOpaque(refcon).takeUnretainedValue()
+        var cue = HapticCue.tick
         s.lock.lock()
         defer { s.lock.unlock() }
         switch type {
@@ -194,8 +220,13 @@ final class ReactiveEngine {
             guard event.getIntegerValueField(.keyboardEventAutorepeat) == 0 else { return nil }
             let code = event.getIntegerValueField(.keyboardEventKeycode)
             switch code {
-            case 49: s.amount = s.cfg.spaceBump      // kVK_Space
-            case 36, 76: s.amount = s.cfg.enterBump  // kVK_Return, keypad enter
+            case 49: s.amount = s.cfg.spaceBump; cue = .click      // kVK_Space
+            case 36, 76: s.amount = s.cfg.enterBump; cue = .click  // kVK_Return, keypad enter
+            case 48: s.amount = s.cfg.tabBump                      // kVK_Tab
+            case 53: s.amount = s.cfg.escapeBump; cue = .click     // kVK_Escape
+            case 51, 117: s.amount = s.cfg.deleteBump              // Delete, forward delete
+            case 115, 116, 119, 121, 123, 124, 125, 126:
+                s.amount = s.cfg.navigationBump                     // Home/Page/End/Arrows
             default: s.amount = s.cfg.bump
             }
         case .flagsChanged:
@@ -203,13 +234,15 @@ final class ReactiveEngine {
             // has empty flags and doesn't count as a bump.
             guard event.flags.rawValue != 0 else { return nil }
             s.amount = s.cfg.modifierBump
+            cue = .thump
         default:
             return nil
         }
         s.timestamp = ProcessInfo.processInfo.systemUptime * 1000
         s.seq += 1
         s.hasEvent = true
-        s.onBump?()
+        s.idleApplied = false
+        s.onBump?(cue)
         return nil
     }
 }

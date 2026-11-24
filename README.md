@@ -104,7 +104,7 @@ Two optional sections extend a theme:
 }
 ```
 
-`Haptics` opts the theme into trackpad taps. The global **Trackpad haptics** switch must also be on. `Reactive` replaces the animation loop with keystroke-driven brightness. Both are optional.
+`Haptics` opts the theme into trackpad taps. The global **Trackpad haptics** switch must also be on. `Reactive` replaces the animation loop with keystroke-driven brightness. Both are optional. Animation steps also accept `Haptic`, `Repeat`, and `Jitter`; reactive mode accepts extra key bumps, `Blend`, and `Idle Dim`. See `PROFILES.md`.
 
 ## Haptics
 Haptics tap the trackpad at animation beats or typing bumps. The Settings switch is the master control; each theme opts in separately. Intensity maps the slider to the usable actuator range.
@@ -112,7 +112,7 @@ Haptics tap the trackpad at animation beats or typing bumps. The Settings switch
 KBPulse uses the private `MultitouchSupport` actuator. That is an unsupported API and may change in a future macOS release. If the private path is unavailable, the app falls back to `NSHapticFeedbackManager`, which may stay silent when no finger is on the trackpad.
 
 ## Hooks
-The **Hooks** tab maps system events to effects. Events include agent attention and exit, app launch/quit/frontmost, wake, download completion, screen lock/unlock, idle threshold, volume changes, and music playback. Effects are Quick flash, Pulse, Hold, Fade out, and Breathe with theme. Agent and app events match a command name or app name; other events use their own trigger fields.
+The **Hooks** tab maps system events to effects. Events include agent attention and exit, app launch/quit/frontmost, wake, download completion, screen lock/unlock, idle threshold, volume changes, and music playback. Effects are Quick flash, Pulse, Hold, Fade out, Breathe with theme, and Activate theme. Agent and app events match a command name or app name; other events use their own trigger fields.
 
 ## Architecture
 The app and the embedded `kbpulse` CLI are Swift. A small Objective-C shim wraps only the private frameworks: CoreBrightness, OSD, and MultitouchSupport.

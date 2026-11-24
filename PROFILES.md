@@ -120,3 +120,62 @@ var fadeDuration: Double
 var delay: Double
 ```
 **Required**. Milliseconds that KBPulse waits *after* the current fade animation completes before starting the next animation. Fractional values are allowed.
+
+### Haptic
+```json
+"Haptic" : "click",
+```
+```swift
+var haptic: HapticCue
+```
+*Optional, default `none`.* One of `none`, `tick`, `click`, or `thump`. The tap plays when this animation step starts, but only when the theme has `"Haptics": true` and the global **Trackpad haptics** switch is on.
+
+### Repeat
+```json
+"Repeat" : 3,
+```
+```swift
+var repeatCount: Int
+```
+*Optional, default 1.* Number of times this animation repeats in the timeline. Must be at least 1.
+
+### Jitter
+```json
+"Jitter" : 0.25,
+```
+```swift
+var jitter: Double
+```
+*Optional, default 0.* Value from 0 to 1. Varies the hold delay up or down by this fraction. Deterministic per step index, so the pattern stays the same on every loop.
+
+## Reactive
+```json
+"Reactive" : {
+    "Enabled" : true,
+    "Bump" : 0.7,
+    "Decay Duration" : 400,
+    "Floor" : 0.0,
+    "Space Bump" : 0.9,
+    "Enter Bump" : 0.9,
+    "Modifier Bump" : 0.5,
+    "Tab Bump" : 0.5,
+    "Escape Bump" : 0.6,
+    "Delete Bump" : 0.5,
+    "Navigation Bump" : 0.5,
+    "Blend" : false,
+    "Idle Dim" : 0
+},
+```
+```swift
+var reactive: ReactiveMode?
+```
+*Optional.* Replaces the animation loop with keystroke-driven brightness. All values are optional; missing values use the defaults shown above.
+
+- `Enabled` — turns reactive mode on. Default `true`.
+- `Bump` — brightness added by a normal key. Range 0...1.
+- `Decay Duration` — milliseconds for a bump to fade back to the floor. Must be at least 0.
+- `Floor` — resting brightness. Range 0...1.
+- `Space Bump`, `Enter Bump`, `Modifier Bump` — brightness for those key classes. Range 0...1.
+- `Tab Bump`, `Escape Bump`, `Delete Bump`, `Navigation Bump` — brightness for Tab, Escape, Delete/Forward Delete, and arrow/Home/End/Page keys. Range 0...1.
+- `Blend` — when true, the animation loop runs underneath reactive bumps instead of being replaced. Default `false`.
+- `Idle Dim` — milliseconds without a key before the backlight fades to 0. `0` disables it.

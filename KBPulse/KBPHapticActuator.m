@@ -69,10 +69,12 @@ static dispatch_once_t sOnce;
     return sActuators.count > 0;
 }
 
-+ (BOOL)tapWithIntensity:(float)intensity {
++ (BOOL)tapWithIntensity:(float)intensity frequency:(float)frequency duration:(float)duration {
     if (![self prepare]) return NO;
 
     float level = fminf(1.0f, fmaxf(0.05f, intensity));
+    float hz = fminf(0.4f, fmaxf(0.03f, frequency));
+    float ms = fminf(80.0f, fmaxf(6.0f, duration));
 
     // The waveform path matches nospeaker: a short sine burst on a silent
     // Gaussian base. It is stronger than the stock actuation IDs and works
@@ -82,14 +84,14 @@ static dispatch_once_t sOnce;
             @"BaseWaveform": @{
                 @"Type": @"Gaussian",
                 @"Amplitude": @(0.0),
-                @"DurationMS": @(28.0)
+                @"DurationMS": @(ms)
             },
             @"Tones": @[@{
                 @"Type": @"Sine",
                 @"Amplitude": @(level),
-                @"DurationMS": @(28.0),
+                @"DurationMS": @(ms),
                 @"DelayMS": @(0.0),
-                @"FrequencykHz": @(0.12)
+                @"FrequencykHz": @(hz)
             }]
         };
         void *actuation = sCreateActuation((__bridge CFDictionaryRef)shape, 0);

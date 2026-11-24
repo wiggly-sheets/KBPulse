@@ -434,6 +434,9 @@ final class SystemEventRuntime {
         switch hook.action {
         case "breathing":
             guard applySystemOverride(theme: hook.theme, in: state) else { return }
+        case "activate":
+            guard state.themes.contains(hook.theme) else { return }
+            state.selectTheme(hook.theme)
         default:
             state.engine.perform(hook.action)
         }
