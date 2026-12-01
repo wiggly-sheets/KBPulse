@@ -459,6 +459,7 @@
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.ethanrdoesmc.kbpulseapptests;
 				PRODUCT_NAME = KBPulseAppTests;
+				SWIFT_INCLUDE_PATHS = "$(CONFIGURATION_TEMP_DIR)/KBPulse.build/Objects-normal/$(CURRENT_ARCH)";
 				SWIFT_VERSION = 5.0;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/KBPulse.app/Contents/MacOS/KBPulse";
 			};
@@ -475,6 +476,7 @@
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.ethanrdoesmc.kbpulseapptests;
 				PRODUCT_NAME = KBPulseAppTests;
+				SWIFT_INCLUDE_PATHS = "$(CONFIGURATION_TEMP_DIR)/KBPulse.build/Objects-normal/$(CURRENT_ARCH)";
 				SWIFT_VERSION = 5.0;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/KBPulse.app/Contents/MacOS/KBPulse";
 			};

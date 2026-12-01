@@ -34,6 +34,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The unit test target now finds the application module, so the test suite
+  builds again under Xcode 27.
 - The editor marks changes against a saved snapshot, so loading a theme or
   clearing the selection no longer produces a false dirty state.
 - Animation name and millisecond fields no longer show duplicate labels.
