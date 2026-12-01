@@ -34,6 +34,7 @@
 		4F9B00000000000000000006 /* KBPAnimator.m in Sources */ = {isa = PBXBuildFile; fileRef = 4FF354DC2720DAC400F7F65E /* KBPAnimator.m */; };
 		4F9B00000000000000000009 /* KBPPulseManager.m in Sources */ = {isa = PBXBuildFile; fileRef = 4FF354D72720D3B500F7F65E /* KBPPulseManager.m */; };
 		4F9B0000000000000000000A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4F9B00000000000000000011 /* Assets.xcassets */; };
+		4F9B00000000000000000A01 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 4F9B00000000000000000A02 /* AppIcon.icon */; };
 		4FF354D82720D3B500F7F65E /* KBPPulseManager.m in Sources */ = {isa = PBXBuildFile; fileRef = 4FF354D72720D3B500F7F65E /* KBPPulseManager.m */; };
 		4FF354DD2720DAC400F7F65E /* KBPAnimator.m in Sources */ = {isa = PBXBuildFile; fileRef = 4FF354DC2720DAC400F7F65E /* KBPAnimator.m */; };
 		4F9B00000000000000000026 /* CLISymlinkManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F9B00000000000000000025 /* CLISymlinkManager.swift */; };
@@ -116,6 +117,7 @@
 		493B366651A62F2550960559 /* AgentHookRuntime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentHookRuntime.swift; sourceTree = "<group>"; };
 		4F9B00000000000000000010 /* KBPulse-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "KBPulse-Bridging-Header.h"; sourceTree = "<group>"; };
 		4F9B00000000000000000011 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		4F9B00000000000000000A02 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AppIcon.icon; sourceTree = "<group>"; };
 		4F9B00000000000000000012 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		4F9B00000000000000000013 /* KBPulse.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = KBPulse.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		4FF354AB27209F3D00F7F65E /* kbpulse */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = kbpulse; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -221,6 +223,7 @@
 				4F9B00000000000000000034 /* GlassSupport.swift */,
 				4F9B00000000000000000010 /* KBPulse-Bridging-Header.h */,
 				4F9B00000000000000000011 /* Assets.xcassets */,
+				4F9B00000000000000000A02 /* AppIcon.icon */,
 				4F9B00000000000000000012 /* Info.plist */,
 				4F9B00000000000000000025 /* CLISymlinkManager.swift */,
 				F0B98408AB084499A3DA8A9F /* SystemEventRuntime.swift */,
@@ -344,6 +347,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				4F9B0000000000000000000A /* Assets.xcassets in Resources */,
+				4F9B00000000000000000A01 /* AppIcon.icon in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
