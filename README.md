@@ -91,6 +91,14 @@ Trackpad haptics need a Force Touch trackpad: a 2015 or newer MacBook, or a Magi
 
 ## Installation
 
+### Install with Homebrew
+
+```bash
+brew install --cask wiggly-sheets/tap/kbpulse
+```
+
+`brew upgrade --cask kbpulse` updates it later and keeps your themes.
+
 ### Build and install from the command line
 
 ```sh
