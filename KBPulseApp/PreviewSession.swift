@@ -9,20 +9,34 @@
 import Foundation
 
 protocol PreviewPlayer {
-    func play(theme: Theme, reactive: ReactiveMode?)
+    func play(theme: Theme)
     func stop()
+    func restore()
 }
 
 struct EnginePreviewPlayer: PreviewPlayer {
     let engine: Engine
+    /// Runs once the engine thread has stopped, so the owner can reconcile
+    /// playback state and keyboard settings before anything restarts.
+    let onStop: () -> Void
+    let onRestore: () -> Void
 
-    func play(theme: Theme, reactive: ReactiveMode?) {
+    func play(theme: Theme) {
         engine.stop()
-        engine.start(theme: theme, reactive: reactive)
+        // Take the backlight over before the loop thread starts: it writes
+        // brightness immediately, and the saved originals must be the
+        // user's values, not KBPulse's own.
+        KBPPulseManager.modifyBacklightSettings()
+        engine.setTheme(theme)
     }
 
     func stop() {
         engine.stop()
+        onStop()
+    }
+
+    func restore() {
+        onRestore()
     }
 }
 
@@ -35,13 +49,17 @@ final class PreviewSession: ObservableObject {
 
     @Published private(set) var state: State = .idle
 
+    /// True while a preview owns the engine.
+    var isPlaying: Bool {
+        if case .playing = state { return true }
+        return false
+    }
+
     private let player: PreviewPlayer
-    private let restore: () -> Void
     private var workItem: DispatchWorkItem?
 
-    init(player: PreviewPlayer, restore: @escaping () -> Void) {
+    init(player: PreviewPlayer) {
         self.player = player
-        self.restore = restore
     }
 
     deinit {
@@ -52,17 +70,18 @@ final class PreviewSession: ObservableObject {
     /// reactive-only themes use ten seconds because they have no fixed end.
     func play(theme: Theme, duration: TimeInterval? = nil) {
         if let issue = theme.validate().first {
-            finish(restoring: false)
+            // A failed validation must not disturb a preview still running.
+            if case .playing = state { return }
             state = .failed(issue.description)
             return
         }
 
-        finish(restoring: false)
-        let reactive = theme.reactive?.enabled == true ? theme.reactive : nil
+        finish(restoring: false, superseded: true)
+        let reactive = theme.reactive
         let timelineSeconds = ThemeTimeline(animations: theme.animations).duration / 1000
         let seconds = duration ?? (reactive != nil ? 10 : max(timelineSeconds, 1))
 
-        player.play(theme: theme, reactive: reactive)
+        player.play(theme: theme)
         state = .playing(themeName: theme.name)
 
         let item = DispatchWorkItem { [weak self] in
@@ -83,16 +102,15 @@ final class PreviewSession: ObservableObject {
         finish(restoring: false)
     }
 
-    func dismissFailure() {
-        if case .failed = state { state = .idle }
-    }
-
-    private func finish(restoring: Bool) {
+    /// Ends the running preview. `superseded` is true when new playback
+    /// starts right after: the engine stays taken over and the backlight
+    /// settings are not handed back only to be taken again.
+    private func finish(restoring: Bool, superseded: Bool = false) {
         workItem?.cancel()
         workItem = nil
         guard case .playing = state else { return }
-        player.stop()
+        if !superseded { player.stop() }
         state = .idle
-        if restoring { restore() }
+        if restoring { player.restore() }
     }
 }

@@ -5,11 +5,12 @@
 //  Reacts to system events that have public macOS APIs:
 //    app launched / app terminated — NSWorkspace notifications
 //    sleep / wake               — NSWorkspace notifications
-//    file appears in Downloads  — poll the Downloads folder
+//    file appears in Downloads  — FSEvents on the Downloads folder
 //    app frontmost change       — NSWorkspace.didActivateApplicationNotification (debounced)
-//    screen lock / unlock       — poll CGSessionCopyCurrentDictionary for CGSSessionScreenIsLocked
+//    screen lock / unlock       — distributed notifications, seeded from CGSession
 //    idle threshold             — poll CGEventSource.secondsSinceLastEventType every 10 s
-//    music volume               — poll SystemVolumeClient every 5 s
+//    music volume               — CoreAudio listener on the default output device
+//    music playback             — poll MediaRemote every 2.5 s (no push API exists)
 //
 //  Notifications from other apps are NOT observable without a system
 //  extension (which needs notarization + entitlements), so that category
@@ -22,14 +23,11 @@
 //
 
 import Cocoa
+import CoreAudio
 import CoreGraphics
+import CoreServices
 import Darwin
 import Foundation
-
-struct HookDiagnostics {
-    var lastFired: Date?
-    var skipped: Int
-}
 
 /// Reads the system-wide Now Playing session. The public MediaPlayer API only
 /// exposes the calling app's own session, so KBPulse loads MediaRemote the
@@ -75,7 +73,7 @@ private enum MediaRemoteClient {
     static var isAvailable: Bool { getInfo != nil }
 
     /// Fetches the now-playing dictionary and playback state, then calls
-    /// `completion` on the main queue.
+    /// completion on the main queue.
     static func fetch(completion: @escaping ([String: Any]?, Bool) -> Void) {
         guard let getInfo else {
             completion(nil, false)
@@ -118,74 +116,106 @@ private enum MediaRemoteClient {
     }
 }
 
+/// Every piece of mutable poll state, reset by one path so start/stop can
+/// never drift apart again. Timers, streams and listeners live outside this
+/// struct because they hold registrations, not observations.
+private struct EventState {
+    var wasAsleep = false
+    var lastDownloads: Set<String> = []
+    var lastFrontmostApp: String?
+    var lastScreenLocked = false
+    var lastIdleFireByTrigger: [String: Date] = [:]
+    /// Nil means no readable baseline yet; the first readable volume only
+    /// seeds it, because no crossing can be known from one reading.
+    var lastVolumeLevel: Float?
+    var lastPlaybackIsPlaying = false
+    var lastTrackTitle = ""
+    var lastTrackArtist = ""
+    var lastTrackAlbum = ""
+    var playbackSeeded = false
+    var playbackFetchInFlight = false
+    var playbackFetchStartedAt: Date?
+    var dispatcher = HookDispatcher()
+
+    mutating func reset() {
+        self = EventState()
+    }
+}
+
+/// Lock-guarded start/stop generation. Capture with `current()`, compare
+/// with `matches(_:)`; values are monotonic across runs, so a value captured
+/// from a previous run never matches again.
+private final class GenerationToken {
+    private let lock = NSLock()
+    private var value = 0
+
+    func bump() {
+        lock.lock()
+        value += 1
+        lock.unlock()
+    }
+
+    func current() -> Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return value
+    }
+
+    func matches(_ captured: Int) -> Bool {
+        current() == captured
+    }
+}
+
 final class SystemEventRuntime {
     static let shared = SystemEventRuntime()
 
     private static let partialDownloadSuffixes = [".crdownload", ".download", ".part", ".tmp", ".filepart", ".opdownload"]
 
     private let workspace = NSWorkspace.shared
-    private var timer: Timer?
-    private var overrideTimer: Timer?
-    private var lastDownloads: Set<String> = []
-    private var lastFired: [Hook: Date] = [:]
-    private var wasAsleep = false
+    private var eventState = EventState()
     private weak var state: AppState?
-    private var diagnostics: [Hook: HookDiagnostics] = [:]
-    // New event trackers
-    private var frontmostDebounceTimer: Timer?
-    private var lastFrontmostApp: String?
-    private var screenLockTimer: Timer?
-    private var lastScreenLocked = false
+    /// Injected by AppState because it owns the engine; weak because the
+    /// singleton must never keep an engine alive past its owner.
+    weak var engine: Engine?
+    /// Bumped on every start/stop so async callbacks scheduled by a previous
+    /// run can tell they are stale and drop silently. Behind a lock because
+    /// the CoreAudio listener reads it off-main while start/stop bump it on
+    /// main; a plain Int here was a data race.
+    private let generationToken = GenerationToken()
+    /// Serial utility queue for Downloads scans: the main thread never lists
+    /// the directory, and serial order keeps scan results publishing in
+    /// enqueue order so a later scan cannot overtake an earlier diff.
+    private let downloadsQueue = DispatchQueue(label: "com.kbpulse.downloads-scan", qos: .utility)
+
     private var idleTimer: Timer?
-    private var lastIdleFireByTrigger: [String: Date] = [:]
-    private var musicVolumeTimer: Timer?
-    private var lastVolumeLevel: Float = 0.0
-    // Music playback monitoring
     private var musicPlaybackTimer: Timer?
-    private var lastPlaybackIsPlaying = false
-    private var lastTrackTitle = ""
-    private var lastTrackArtist = ""
-    private var lastTrackAlbum = ""
-    private var playbackSeeded = false
-    private var playbackFetchInFlight = false
+    private var overrideTimer: Timer?
+    private var frontmostDebounceTimer: Timer?
+    private var downloadsStream: FSEventStreamRef?
+    private var volumeListenerDeviceID = AudioObjectID(kAudioObjectUnknown)
+    /// Elements the volume listener is registered on; empty means none.
+    private var volumeListenerElements: [AudioObjectPropertyElement] = []
+    /// Main thread only: a poll is already queued for this callback burst.
+    private var volumePollPending = false
+    private var deviceChangeListenerRegistered = false
+
+    // MARK: - Lifecycle
 
     func start(in state: AppState) {
+        generationToken.bump()
         self.state = state
-        wasAsleep = false
-        lastFired = [:]
-        diagnostics = [:]
-        lastFrontmostApp = workspace.frontmostApplication?.bundleIdentifier
-        lastScreenLocked = currentScreenIsLocked()
-        lastIdleFireByTrigger = [:]
-        lastPlaybackIsPlaying = false
-        lastTrackTitle = ""
-        lastTrackArtist = ""
-        lastTrackAlbum = ""
-        playbackSeeded = false
-        playbackFetchInFlight = false
-        timer?.invalidate()
-        timer = nil
-        overrideTimer?.invalidate()
-        overrideTimer = nil
-        frontmostDebounceTimer?.invalidate()
-        frontmostDebounceTimer = nil
-        screenLockTimer?.invalidate()
-        screenLockTimer = nil
-        idleTimer?.invalidate()
-        idleTimer = nil
-        musicVolumeTimer?.invalidate()
-        musicVolumeTimer = nil
+        engine = state.engine
+        stopTimersAndListeners()
         removeObservers()
-        // Seed the Downloads file set so we don't flash on files that were
-        // already there before KBPulse launched.
-        lastDownloads = currentDownloads()
-        timer = Timer.scheduledTimer(withTimeInterval: 2.0, repeats: true) { [weak self] _ in
-            self?.pollDownloads()
-        }
-        if let timer { RunLoop.main.add(timer, forMode: .common) }
-        // Sleep/wake are NSWorkspace notifications, not distributed ones.
-        // Registering them on DistributedNotificationCenter meant they never
-        // fired.
+        eventState.reset()
+        // Seeds below replace reset defaults: without them the first real
+        // event after a restart looks like a change and flashes spuriously.
+        eventState.lastFrontmostApp = workspace.frontmostApplication?.bundleIdentifier
+        eventState.lastScreenLocked = currentScreenIsLocked()
+        // Baseline scan runs off-main like every later scan; it enqueues
+        // before the stream starts, so its publish lands before any diff.
+        seedDownloads()
+        eventState.lastVolumeLevel = SystemVolumeClient.systemOutputVolume()
         workspace.notificationCenter.addObserver(
             self, selector: #selector(sleepNotification(_:)),
             name: NSWorkspace.willSleepNotification, object: nil)
@@ -201,68 +231,65 @@ final class SystemEventRuntime {
         workspace.notificationCenter.addObserver(
             self, selector: #selector(appDidActivate(_:)),
             name: NSWorkspace.didActivateApplicationNotification, object: nil)
-        // Poll for screen lock/unlock every 5 s
-        screenLockTimer = Timer.scheduledTimer(withTimeInterval: 5.0, repeats: true) { [weak self] _ in
-            self?.pollScreenLock()
-        }
-        if let screenLockTimer { RunLoop.main.add(screenLockTimer, forMode: .common) }
-        // Poll for idle threshold every 10 s
-        idleTimer = Timer.scheduledTimer(withTimeInterval: 10.0, repeats: true) { [weak self] _ in
+        // Distributed, not workspace: screen lock lives in the login session.
+        DistributedNotificationCenter.default().addObserver(
+            self, selector: #selector(screenLockedNotification(_:)),
+            name: NSNotification.Name("com.apple.screenIsLocked"), object: nil)
+        DistributedNotificationCenter.default().addObserver(
+            self, selector: #selector(screenUnlockedNotification(_:)),
+            name: NSNotification.Name("com.apple.screenIsUnlocked"), object: nil)
+        startDownloadsStream()
+        startVolumeListener()
+        startDeviceChangeListener()
+        // Idle and playback poll because neither has a public push API:
+        // CGEventSource exposes no idle callback, and MediaRemote is
+        // fetch-only. shortcut: polling, upgrade if Apple ships push APIs.
+        idleTimer = scheduleRepeatingTimer(interval: 10.0) { [weak self] in
             self?.pollIdle()
         }
-        if let idleTimer { RunLoop.main.add(idleTimer, forMode: .common) }
-        // Poll for music volume every 5 s
-        musicVolumeTimer = Timer.scheduledTimer(withTimeInterval: 5.0, repeats: true) { [weak self] _ in
-            self?.pollMusicVolume()
-        }
-        if let musicVolumeTimer { RunLoop.main.add(musicVolumeTimer, forMode: .common) }
-        // Seed last volume level
-        lastVolumeLevel = SystemVolumeClient.systemOutputVolume()
-        // Poll for music playback every 2.5 s
-        musicPlaybackTimer = Timer.scheduledTimer(withTimeInterval: 2.5, repeats: true) { [weak self] _ in
+        musicPlaybackTimer = scheduleRepeatingTimer(interval: 2.5) { [weak self] in
             self?.pollMusicPlayback()
         }
-        if let musicPlaybackTimer { RunLoop.main.add(musicPlaybackTimer, forMode: .common) }
         // Seed the initial playback state immediately; the first response is
         // recorded without firing a hook.
         pollMusicPlayback()
     }
 
     func stop() {
-        timer?.invalidate()
-        timer = nil
+        generationToken.bump()
+        stopTimersAndListeners()
+        removeObservers()
+        eventState.reset()
+        state?.clearOverride(owner: "system")
+        state = nil
+        engine = nil
+    }
+
+    private func stopTimersAndListeners() {
+        idleTimer?.invalidate()
+        idleTimer = nil
+        musicPlaybackTimer?.invalidate()
+        musicPlaybackTimer = nil
         overrideTimer?.invalidate()
         overrideTimer = nil
         frontmostDebounceTimer?.invalidate()
         frontmostDebounceTimer = nil
-        screenLockTimer?.invalidate()
-        screenLockTimer = nil
-        idleTimer?.invalidate()
-        idleTimer = nil
-        musicVolumeTimer?.invalidate()
-        musicVolumeTimer = nil
-        musicPlaybackTimer?.invalidate()
-        musicPlaybackTimer = nil
-        removeObservers()
-        lastDownloads = []
-        lastFired = [:]
-        diagnostics = [:]
-        lastFrontmostApp = nil
-        lastScreenLocked = false
-        lastIdleFireByTrigger = [:]
-        lastVolumeLevel = 0.0
-        lastPlaybackIsPlaying = false
-        lastTrackTitle = ""
-        lastTrackArtist = ""
-        lastTrackAlbum = ""
-        playbackSeeded = false
-        playbackFetchInFlight = false
-        state?.clearOverride(owner: "system")
+        stopDownloadsStream()
+        removeVolumeListener()
+        removeDeviceChangeListener()
     }
 
     private func removeObservers() {
         DistributedNotificationCenter.default().removeObserver(self)
         workspace.notificationCenter.removeObserver(self)
+    }
+
+    private func scheduleRepeatingTimer(interval: TimeInterval, action: @escaping () -> Void) -> Timer {
+        let timer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { _ in
+            action()
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        return timer
     }
 
     // MARK: - Notifications
@@ -278,12 +305,12 @@ final class SystemEventRuntime {
     }
 
     @objc private func sleepNotification(_ notification: Notification) {
-        wasAsleep = true
+        eventState.wasAsleep = true
     }
 
     @objc private func wakeNotification(_ notification: Notification) {
-        guard wasAsleep else { return }
-        wasAsleep = false
+        guard eventState.wasAsleep else { return }
+        eventState.wasAsleep = false
         fire(hookType: "wake", trigger: "")
     }
 
@@ -294,25 +321,89 @@ final class SystemEventRuntime {
         frontmostDebounceTimer?.invalidate()
         frontmostDebounceTimer = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: false) { [weak self] _ in
             guard let self else { return }
-            if self.lastFrontmostApp != bundleID {
-                self.lastFrontmostApp = bundleID
+            if self.eventState.lastFrontmostApp != bundleID {
+                self.eventState.lastFrontmostApp = bundleID
                 self.fire(hookType: "appFrontmost", trigger: bundleID)
             }
         }
     }
 
-    // MARK: - Downloads polling
+    // MARK: - Downloads (FSEvents push)
 
-    private func pollDownloads() {
-        let now = currentDownloads()
-        // A file that exists now but wasn't there two seconds ago is new.
-        for name in now where !lastDownloads.contains(name) {
-            fire(hookType: "fileDownload", trigger: name)
+    // Info pointer is unretained because this runtime is a permanent
+    // singleton; a retained pointer would cycle with the stream.
+    private static let downloadsCallback: FSEventStreamCallback = { _, info, _, _, _, _ in
+        guard let info else { return }
+        let runtime = Unmanaged<SystemEventRuntime>.fromOpaque(info).takeUnretainedValue()
+        let capturedGeneration = runtime.generationToken.current()
+        DispatchQueue.main.async {
+            guard runtime.generationToken.matches(capturedGeneration), runtime.state != nil else { return }
+            runtime.handleDownloadsChanged()
         }
-        lastDownloads = now
     }
 
-    private func currentDownloads() -> Set<String> {
+    private func startDownloadsStream() {
+        guard downloadsStream == nil,
+              let downloads = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first else {
+            return
+        }
+        var context = FSEventStreamContext(
+            version: 0,
+            info: Unmanaged.passUnretained(self).toOpaque(),
+            retain: nil, release: nil, copyDescription: nil)
+        guard let stream = FSEventStreamCreate(
+            kCFAllocatorDefault,
+            Self.downloadsCallback,
+            &context,
+            [downloads.path] as CFArray,
+            FSEventStreamEventId(kFSEventStreamEventIdSinceNow),
+            1.0,
+            FSEventStreamCreateFlags(0)) else {
+            return
+        }
+        downloadsStream = stream
+        FSEventStreamSetDispatchQueue(stream, DispatchQueue.main)
+        _ = FSEventStreamStart(stream)
+    }
+
+    private func stopDownloadsStream() {
+        guard let stream = downloadsStream else { return }
+        FSEventStreamStop(stream)
+        FSEventStreamInvalidate(stream)
+        downloadsStream = nil
+    }
+
+    /// Seeds the baseline off-main; publishing happens on main behind the
+    /// generation guard, exactly like a diff publish.
+    private func seedDownloads() {
+        let capturedGeneration = generationToken.current()
+        downloadsQueue.async { [weak self] in
+            guard let self else { return }
+            let scanned = Self.scanDownloads()
+            DispatchQueue.main.async {
+                guard self.generationToken.matches(capturedGeneration), self.state != nil else { return }
+                self.eventState.lastDownloads = scanned
+            }
+        }
+    }
+
+    private func handleDownloadsChanged() {
+        let capturedGeneration = generationToken.current()
+        downloadsQueue.async { [weak self] in
+            guard let self else { return }
+            let now = Self.scanDownloads()
+            DispatchQueue.main.async {
+                guard self.generationToken.matches(capturedGeneration), self.state != nil else { return }
+                // A file that exists now but was not in the seeded set is new.
+                for name in now where !self.eventState.lastDownloads.contains(name) {
+                    self.fire(hookType: "fileDownload", trigger: name)
+                }
+                self.eventState.lastDownloads = now
+            }
+        }
+    }
+
+    private static func scanDownloads() -> Set<String> {
         let downloads = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
         guard let downloads else { return [] }
         let urls = (try? FileManager.default.contentsOfDirectory(
@@ -330,141 +421,275 @@ final class SystemEventRuntime {
         return names
     }
 
-    // MARK: - Screen lock / unlock polling
+    // MARK: - Screen lock / unlock (distributed push)
 
     private func currentScreenIsLocked() -> Bool {
         let session = CGSessionCopyCurrentDictionary()
         return (session as? [String: Any])?["CGSSessionScreenIsLocked"] as? Bool ?? false
     }
 
-    private func pollScreenLock() {
-        guard state != nil else { return }
-        let isLocked = currentScreenIsLocked()
-        if isLocked != lastScreenLocked {
-            lastScreenLocked = isLocked
-            if isLocked {
-                fire(hookType: "screenLock", trigger: "")
-            } else {
-                fire(hookType: "screenUnlock", trigger: "")
-            }
-        }
+    @objc private func screenLockedNotification(_ notification: Notification) {
+        guard !eventState.lastScreenLocked else { return }
+        eventState.lastScreenLocked = true
+        fire(hookType: "screenLock", trigger: "")
+    }
+
+    @objc private func screenUnlockedNotification(_ notification: Notification) {
+        guard eventState.lastScreenLocked else { return }
+        eventState.lastScreenLocked = false
+        fire(hookType: "screenUnlock", trigger: "")
     }
 
     // MARK: - Idle threshold polling
 
     private func pollIdle() {
-        guard state != nil else { return }
-        // `~0` is kCGAnyInputEventType: the time since *any* input (keyboard,
-        // mouse, trackpad). Tracking only leftMouseDown meant typing never
-        // reset the idle timer, so hooks could fire mid-keystroke.
+        guard let state else { return }
+        // The any-input sentinel means time since any input (keyboard, mouse,
+        // trackpad). Tracking only leftMouseDown meant typing never reset
+        // the idle timer, so hooks could fire mid-keystroke.
         let anyInput = CGEventType(rawValue: ~0) ?? .null
         let effectiveIdle = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: anyInput)
-        let hooks = HookStore.hooks(ofType: "idleThreshold")
-        for hook in hooks {
+        let now = Date()
+        let allowed = HookStore.allowedActions(for: "idleThreshold")
+        for hook in HookStore.enabledHooks(ofType: "idleThreshold") {
             let trigger = hook.trigger.trimmingCharacters(in: .whitespaces)
             let threshold = trigger.isEmpty ? 300.0 : (Double(trigger) ?? 300.0)
-            if effectiveIdle >= threshold {
-                // Fire once per threshold period, tracked per-hook by trigger so
-                // separate idle hooks do not share a single cooldown gate.
-                let idleKey = hook.hookType + ":" + trigger
-                if let last = lastIdleFireByTrigger[idleKey],
-                   Date().timeIntervalSince(last) < threshold {
-                    continue
-                }
-                if cooldownElapsed(hook, now: Date()) {
-                    fire(hookType: "idleThreshold", trigger: trigger)
-                    lastIdleFireByTrigger[idleKey] = Date()
-                    break // Only fire one hook per check
-                }
+            guard effectiveIdle >= threshold else { continue }
+            // Fire once per threshold period, tracked per-hook by trigger so
+            // separate idle hooks do not share a single cooldown gate. This
+            // gate sits outside the dispatcher because it is not a cooldown.
+            let idleKey = hook.hookType + ":" + trigger
+            if let last = eventState.lastIdleFireByTrigger[idleKey],
+               now.timeIntervalSince(last) < threshold {
+                continue
+            }
+            // Dispatcher per hook: a cooling hook records one skip and the
+            // loop still evaluates every later idle hook. Only a successful
+            // execution (recorded by the dispatcher) starts the idle gate.
+            if eventState.dispatcher.select(
+                hooks: [hook],
+                matching: { allowed.contains($0.action) },
+                now: now,
+                execute: { [weak self] candidate in self?.execute(candidate, in: state) ?? false }) != nil {
+                eventState.lastIdleFireByTrigger[idleKey] = now
             }
         }
     }
 
-    // MARK: - Music volume polling
+    // MARK: - Music volume (CoreAudio push)
+
+    // Info pointer is unretained because this runtime is a permanent
+    // singleton; the listener is always removed before any teardown.
+    private static let audioPropertyCallback: AudioObjectPropertyListenerProc = { _, _, address, info in
+        guard let info else { return noErr }
+        let runtime = Unmanaged<SystemEventRuntime>.fromOpaque(info).takeUnretainedValue()
+        let selector = address.pointee.mSelector
+        let capturedGeneration = runtime.generationToken.current()
+        DispatchQueue.main.async {
+            guard runtime.generationToken.matches(capturedGeneration), runtime.state != nil else { return }
+            if selector == kAudioHardwarePropertyDefaultOutputDevice {
+                runtime.handleDefaultOutputDeviceChanged()
+            } else if selector == kAudioDevicePropertyVolumeScalar {
+                runtime.scheduleVolumePoll()
+            }
+        }
+        return noErr
+    }
+
+    private func defaultOutputDeviceID() -> AudioObjectID? {
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyDefaultOutputDevice,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: 0)
+        var deviceID = AudioObjectID(kAudioObjectUnknown)
+        var size = UInt32(MemoryLayout<AudioObjectID>.size)
+        guard AudioObjectGetPropertyData(
+            AudioObjectID(kAudioObjectSystemObject),
+            &address, 0, nil, &size, &deviceID) == noErr,
+            deviceID != kAudioObjectUnknown else {
+            return nil
+        }
+        return deviceID
+    }
+
+    /// Registers the volume listener on `element`, recording it for removal.
+    private func addVolumeListener(deviceID: AudioObjectID, element: AudioObjectPropertyElement) -> Bool {
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioDevicePropertyVolumeScalar,
+            mScope: kAudioObjectPropertyScopeOutput,
+            mElement: element)
+        guard AudioObjectAddPropertyListener(
+            deviceID, &address,
+            Self.audioPropertyCallback,
+            Unmanaged.passUnretained(self).toOpaque()) == noErr else {
+            return false
+        }
+        volumeListenerElements.append(element)
+        return true
+    }
+
+    private func startVolumeListener() {
+        guard volumeListenerElements.isEmpty,
+              let deviceID = defaultOutputDeviceID() else { return }
+        // Main element first: it reports every output volume change on most
+        // devices. Some devices expose only per-channel scalars, so fall back
+        // to the channel elements the read path averages (SystemVolumeClient).
+        // One set only, never both, so a change cannot fire the callback twice.
+        if !addVolumeListener(deviceID: deviceID, element: kAudioObjectPropertyElementMain) {
+            let channelElements: [AudioObjectPropertyElement] = [1, 2]
+            for element in channelElements {
+                _ = addVolumeListener(deviceID: deviceID, element: element)
+            }
+        }
+        guard !volumeListenerElements.isEmpty else { return }
+        volumeListenerDeviceID = deviceID
+    }
+
+    private func removeVolumeListener() {
+        guard !volumeListenerElements.isEmpty else { return }
+        for element in volumeListenerElements {
+            var address = AudioObjectPropertyAddress(
+                mSelector: kAudioDevicePropertyVolumeScalar,
+                mScope: kAudioObjectPropertyScopeOutput,
+                mElement: element)
+            _ = AudioObjectRemovePropertyListener(
+                volumeListenerDeviceID, &address,
+                Self.audioPropertyCallback,
+                Unmanaged.passUnretained(self).toOpaque())
+        }
+        volumeListenerElements.removeAll()
+        volumeListenerDeviceID = AudioObjectID(kAudioObjectUnknown)
+    }
+
+    /// Coalesces the callback burst CoreAudio sends for one volume change
+    /// (one callback per registered element) into a single poll.
+    private func scheduleVolumePoll() {
+        guard !volumePollPending else { return }
+        volumePollPending = true
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.volumePollPending = false
+            self.pollMusicVolume()
+        }
+    }
+
+    private func startDeviceChangeListener() {
+        guard !deviceChangeListenerRegistered else { return }
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyDefaultOutputDevice,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain)
+        guard AudioObjectAddPropertyListener(
+            AudioObjectID(kAudioObjectSystemObject), &address,
+            Self.audioPropertyCallback,
+            Unmanaged.passUnretained(self).toOpaque()) == noErr else {
+            return
+        }
+        deviceChangeListenerRegistered = true
+    }
+
+    private func removeDeviceChangeListener() {
+        guard deviceChangeListenerRegistered else { return }
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioHardwarePropertyDefaultOutputDevice,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain)
+        _ = AudioObjectRemovePropertyListener(
+            AudioObjectID(kAudioObjectSystemObject), &address,
+            Self.audioPropertyCallback,
+            Unmanaged.passUnretained(self).toOpaque())
+        deviceChangeListenerRegistered = false
+    }
+
+    private func handleDefaultOutputDeviceChanged() {
+        // The volume listener is bound to one device, so it must move with
+        // the default device or volume hooks silently die on a switch.
+        removeVolumeListener()
+        startVolumeListener()
+        // Reseed rather than crossing-check: a device-switch volume jump is
+        // not a threshold crossing the user asked for.
+        eventState.lastVolumeLevel = SystemVolumeClient.systemOutputVolume()
+    }
 
     private func pollMusicVolume() {
-        guard state != nil else { return }
-        let currentVolume = SystemVolumeClient.systemOutputVolume()
-
-        // Check for each musicVolume hook
-        let hooks = HookStore.hooks(ofType: "musicVolume")
-        for hook in hooks {
+        guard let state else { return }
+        // Nil means the scalar is unreadable, not silent: reading it as zero
+        // would fake a crossing on the next readable value. Skip the poll.
+        guard let currentVolume = SystemVolumeClient.systemOutputVolume() else { return }
+        guard let previousVolume = eventState.lastVolumeLevel else {
+            eventState.lastVolumeLevel = currentVolume
+            return
+        }
+        let allowed = HookStore.allowedActions(for: "musicVolume")
+        for hook in HookStore.enabledHooks(ofType: "musicVolume") {
             let trigger = hook.trigger.trimmingCharacters(in: .whitespaces)
             // Empty trigger means hook is disabled
             guard !trigger.isEmpty else { continue }
-            
+
             // Parse threshold from trigger (0-100)
             guard let threshold = Double(trigger), threshold >= 0, threshold <= 100 else { continue }
-            
-            // Fire when volume crosses threshold from below
-            // lastVolumeLevel is in 0-1 range, threshold is percentage
+
             let thresholdRatio = Float(threshold / 100.0)
-            if lastVolumeLevel < thresholdRatio && currentVolume >= thresholdRatio {
-                if cooldownElapsed(hook, now: Date()) {
-                    fire(hookType: "musicVolume", trigger: trigger)
-                }
-            }
+            guard previousVolume < thresholdRatio && currentVolume >= thresholdRatio else { continue }
+            // Execute the crossed hook directly (same shape as the idle
+            // path): the threshold text is never passed as a matcher value.
+            _ = eventState.dispatcher.select(
+                hooks: [hook],
+                matching: { allowed.contains($0.action) },
+                execute: { [weak self] candidate in self?.execute(candidate, in: state) ?? false })
         }
-        lastVolumeLevel = currentVolume
+        eventState.lastVolumeLevel = currentVolume
     }
 
     // MARK: - Firing
 
     private func fire(hookType: String, trigger: String) {
         guard let state else { return }
-        let now = Date()
-        
-        // Playback hooks can only match "any player": the public MediaPlayer
-        // API does not expose the source app.
-        let hooks = HookStore.hooks(ofType: hookType)
-        guard let hook = hooks.first(where: { hook in
-            let matchesTrigger: Bool
-            if hookType == "musicPlayback" {
-                // The public MediaPlayer API does not expose the source app,
-                // so only an empty trigger ("any player") can ever match.
-                matchesTrigger = hook.trigger.trimmingCharacters(in: .whitespaces).isEmpty
-            } else {
-                matchesTrigger = matches(hook.trigger, trigger)
-            }
-            return matchesTrigger && cooldownElapsed(hook, now: now)
-        }) else { return }
-        
         let allowed = HookStore.allowedActions(for: hookType)
-        guard allowed.contains(hook.action) else { return }
-        switch hook.action {
-        case "breathing":
-            guard applySystemOverride(theme: hook.theme, in: state) else { return }
-        case "activate":
-            guard state.themes.contains(hook.theme) else { return }
-            state.selectTheme(hook.theme)
-        default:
-            state.engine.perform(hook.action)
-        }
-        lastFired[hook] = Date()
-        let d = diagnostics[hook]
-        diagnostics[hook] = HookDiagnostics(lastFired: now, skipped: d?.skipped ?? 0)
+        // First match wins among eligible hooks: the dispatcher skips past
+        // cooling or disallowed matches instead of letting them eat the event,
+        // and only records the hook that actually executed.
+        _ = eventState.dispatcher.select(
+            hooks: HookStore.enabledHooks(ofType: hookType),
+            matching: { hook in
+                triggerMatches(hook, hookType: hookType, trigger: trigger)
+                    && allowed.contains(hook.action)
+            },
+            execute: { [weak self] candidate in self?.execute(candidate, in: state) ?? false })
     }
 
-    /// True when the hook has no cooldown or enough time has passed since it
-    /// last fired. A hook that is cooling down is skipped so the next matching
-    /// hook can take the event.
-    private func cooldownElapsed(_ hook: Hook, now: Date) -> Bool {
-        guard let cooldown = hook.cooldown, let last = lastFired[hook] else { return true }
-        let elapsed = now.timeIntervalSince(last)
-        if elapsed >= cooldown {
-            return true
+    private func triggerMatches(_ hook: Hook, hookType: String, trigger: String) -> Bool {
+        if hookType == "musicPlayback" {
+            // The public MediaPlayer API does not expose the source app,
+            // so only an empty trigger (any player) can ever match.
+            return hook.trigger.trimmingCharacters(in: .whitespaces).isEmpty
         }
-        // Track skipped fire due to cooldown
-        let d = diagnostics[hook]
-        diagnostics[hook] = HookDiagnostics(lastFired: d?.lastFired, skipped: (d?.skipped ?? 0) + 1)
-        return false
+        return matches(hook.trigger, trigger)
+    }
+
+    /// - Returns: whether the hook actually executed. A false result means
+    ///   the dispatcher records nothing and moves to the next hook.
+    private func execute(_ hook: Hook, in state: AppState) -> Bool {
+        switch hook.action {
+        case "breathing":
+            return applySystemOverride(theme: hook.theme, in: state)
+        case "activate":
+            // AppState covers existence + load: missing theme and load
+            // failure are false, already-active is true.
+            return state.selectTheme(hook.theme)
+        default:
+            guard let engine else { return false }
+            return engine.perform(EngineAction(hookAction: hook.action))
+        }
     }
 
     /// Shows the hook theme for 30 s, then drops only the system layer. A newer
     /// system override replaces the previous timer.
     private func applySystemOverride(theme: String, in state: AppState) -> Bool {
-        guard !theme.isEmpty, state.themes.contains(theme) else { return false }
-        state.applyOverrideTheme(theme, owner: "system")
+        guard !theme.isEmpty else { return false }
+        // False on missing theme or load failure (AppState pops the override
+        // and restarts the base theme): record nothing, schedule no timer.
+        guard state.applyOverrideTheme(theme, owner: "system") else { return false }
         overrideTimer?.invalidate()
         let timer = Timer(timeInterval: 30, repeats: false) { [weak self, weak state] _ in
             state?.clearOverride(owner: "system")
@@ -481,12 +706,32 @@ final class SystemEventRuntime {
         guard state != nil else { return }
         guard MediaRemoteClient.isAvailable else { return }
         // MediaRemote completes asynchronously; skip a tick rather than queue
-        // overlapping requests.
-        guard !playbackFetchInFlight else { return }
-        playbackFetchInFlight = true
+        // overlapping requests. A fetch that never calls back must not wedge
+        // polling until restart: after ~10 s its start time expires, so the
+        // next tick clears the flag and starts a fresh fetch.
+        if eventState.playbackFetchInFlight {
+            guard let startedAt = eventState.playbackFetchStartedAt,
+                  Date().timeIntervalSince(startedAt) <= 10 else {
+                eventState.playbackFetchInFlight = false
+                eventState.playbackFetchStartedAt = nil
+                return pollMusicPlayback()
+            }
+            return
+        }
+        eventState.playbackFetchInFlight = true
+        let fetchStartedAt = Date()
+        eventState.playbackFetchStartedAt = fetchStartedAt
+        let capturedGeneration = generationToken.current()
         MediaRemoteClient.fetch { [weak self] info, isPlaying in
             guard let self else { return }
-            self.playbackFetchInFlight = false
+            // Stale completion from a previous run: drop silently without
+            // clearing the new run in-flight flag or firing a hook. A started
+            // timestamp that no longer matches means this fetch already timed
+            // out and a newer one is in flight, so it is stale the same way.
+            guard self.generationToken.matches(capturedGeneration),
+                  self.eventState.playbackFetchStartedAt == fetchStartedAt else { return }
+            self.eventState.playbackFetchInFlight = false
+            self.eventState.playbackFetchStartedAt = nil
             self.handlePlayback(info: info, isPlaying: isPlaying)
         }
     }
@@ -498,19 +743,19 @@ final class SystemEventRuntime {
 
         // The first response after launch seeds state without firing, so an
         // already-playing track does not flash on startup.
-        guard playbackSeeded else {
-            playbackSeeded = true
-            lastPlaybackIsPlaying = isPlaying
-            lastTrackTitle = currentTitle
-            lastTrackArtist = currentArtist
-            lastTrackAlbum = currentAlbum
+        guard eventState.playbackSeeded else {
+            eventState.playbackSeeded = true
+            eventState.lastPlaybackIsPlaying = isPlaying
+            eventState.lastTrackTitle = currentTitle
+            eventState.lastTrackArtist = currentArtist
+            eventState.lastTrackAlbum = currentAlbum
             return
         }
 
-        let stateChanged = isPlaying != lastPlaybackIsPlaying
-        let trackChanged = currentTitle != lastTrackTitle
-            || currentArtist != lastTrackArtist
-            || currentAlbum != lastTrackAlbum
+        let stateChanged = isPlaying != eventState.lastPlaybackIsPlaying
+        let trackChanged = currentTitle != eventState.lastTrackTitle
+            || currentArtist != eventState.lastTrackArtist
+            || currentAlbum != eventState.lastTrackAlbum
 
         if stateChanged || trackChanged {
             // Music may be playing through any app. MediaRemote does not
@@ -522,15 +767,15 @@ final class SystemEventRuntime {
             fire(hookType: "musicPlayback", trigger: triggerValue)
         }
 
-        lastPlaybackIsPlaying = isPlaying
-        lastTrackTitle = currentTitle
-        lastTrackArtist = currentArtist
-        lastTrackAlbum = currentAlbum
+        eventState.lastPlaybackIsPlaying = isPlaying
+        eventState.lastTrackTitle = currentTitle
+        eventState.lastTrackArtist = currentArtist
+        eventState.lastTrackAlbum = currentAlbum
     }
 
     /// Empty trigger matches anything (used by sleep/wake, which fire for
-    /// everyone). Patterns with "*" or "?" are globs; otherwise a
-    /// case-insensitive substring match.
+    /// everyone). Patterns with a star or question mark are globs; otherwise
+    /// a case-insensitive substring match.
     private func matches(_ pattern: String, _ value: String) -> Bool {
         guard !pattern.isEmpty else { return true }
         if pattern.contains("*") || pattern.contains("?") {
@@ -540,6 +785,12 @@ final class SystemEventRuntime {
     }
 
     static func diagnostics(for hook: Hook) -> HookDiagnostics? {
-        shared.diagnostics[hook]
+        // Merged through the dispatcher helper, then filtered: a nil/0 entry
+        // carries no information and SettingsView treats it as absent.
+        guard let merged = HookDispatcher.mergedDiagnostics(shared.eventState.dispatcher.diagnostics, [:])[hook],
+              merged.lastFired != nil || merged.skipped > 0 else {
+            return nil
+        }
+        return merged
     }
 }

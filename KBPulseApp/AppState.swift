@@ -11,6 +11,7 @@ import Foundation
 import ServiceManagement
 import SwiftUI
 import AppKit
+import Combine
 
 final class AppState: ObservableObject {
     enum IconDisplayMode: String, CaseIterable, Identifiable {
@@ -58,10 +59,7 @@ final class AppState: ObservableObject {
     /// finding no agents. The Settings UI distinguishes the two.
     @Published private(set) var agentScanAvailable = true
 
-    /// True when at least one system runtime timer is actively firing hooks.
-    @Published private(set) var hasSystemActivity = false
     
-    @Published var themes: [String] = []
     @Published private(set) var engineOn = true
     @Published var hapticsEnabled = false {
         didSet { UserDefaults.standard.set(hapticsEnabled, forKey: "hapticsEnabled") }
@@ -73,23 +71,47 @@ final class AppState: ObservableObject {
     /// Transient hook theme layered over the persisted base theme. Never saved.
     @Published private(set) var overrideTheme: String?
     @Published private(set) var cliInstalledPath: URL?
-    @Published private(set) var cliOnPATH = false
+    @Published private(set) var cliOnPath = false
+    /// Non-nil when the latest theme load failed. A selection that fails
+    /// to load keeps the previous theme and is never persisted.
+    @Published private(set) var themeLoadError: String?
     /// Non-nil when the last login-item change failed.
     @Published private(set) var loginItemError: String?
 
     let engine = Engine()
 
+    /// Theme names plus the display names stored inside each file.
+    let themeCatalog = ThemeCatalog(library: ThemeLibrary(root: AppState.themesDir))
+    /// Republished catalog changes so views observing this object redraw.
+    private var catalogObservation: AnyCancellable?
+
+    /// Theme basenames, in the catalog's sorted order.
+    var themes: [String] { themeCatalog.entries.map(\.name) }
+
     /// Polling timer for agent detection updates.
     private var agentPollTimer: Timer?
 
     /// Hook theme per owner (`agent`, `system`), newest application wins.
-    private var overrides: [String: String] = [:]
-    private var overrideOrder: [String] = []
+    private var overrides = OverrideStack()
+
+    /// True while the runtimes and backlight takeover are running.
+    private var servicesStarted = false
+
+    /// True only while the engine is actually playing a loaded theme.
+    /// False after any stop or load failure, so a later refresh or toggle
+    /// can retry starting playback instead of assuming it is running.
+    private var engineStarted = false
+
+    /// True while an async PATH check is in flight; refreshes coalesce.
+    private var cliPathCheckPending = false
 
     /// Active temporary theme preview. Owns engine takeover and restoration.
     private(set) lazy var preview = PreviewSession(
-        player: EnginePreviewPlayer(engine: engine),
-        restore: { [weak self] in self?.restorePreviewedTheme() }
+        player: EnginePreviewPlayer(
+            engine: engine,
+            onStop: { [weak self] in self?.previewPlaybackStopped() },
+            onRestore: { [weak self] in self?.restorePreviewedTheme() }
+        )
     )
 
     static let themesDir = ThemeLocations.themesDir
@@ -109,12 +131,12 @@ final class AppState: ObservableObject {
             KBPPulseManager.restoreBacklightSettings()
         }
         DistributedNotificationCenter.default().addObserver(
-            forName: NSNotification.Name("com.ethanrdoesmc.kbpulse.command"),
+            forName: NSNotification.Name(CLICommand.notificationName),
             object: nil, queue: nil
         ) { [weak self] note in
-            guard let self, let command = note.userInfo?["command"] as? String else { return }
+            guard let self, let command = note.userInfo?[CLICommand.commandKey] as? String else { return }
             DispatchQueue.main.async {
-                self.handleCLICommand(command, profile: note.userInfo?["profile"] as? String)
+                self.handleCLICommand(command, profile: note.userInfo?[CLICommand.profileKey] as? String)
             }
         }
         try? FileManager.default.createDirectory(at: Self.themesDir, withIntermediateDirectories: true)
@@ -123,24 +145,29 @@ final class AppState: ObservableObject {
         let defaults = UserDefaults.standard
         engineOn = defaults.object(forKey: "engineEnabled") as? Bool ?? true
         hapticsEnabled = defaults.object(forKey: "hapticsEnabled") as? Bool ?? false
-        hapticsIntensity = defaults.object(forKey: "hapticsIntensity") as? Double ?? 1.0
+        let storedIntensity = defaults.object(forKey: "hapticsIntensity") as? Double ?? 1.0
+        hapticsIntensity = storedIntensity.isFinite ? storedIntensity.clamped01 : 1.0
         iconDisplayMode = IconDisplayMode(rawValue: defaults.string(forKey: "iconDisplayMode") ?? "menu") ?? .menuBarOnly
+        catalogObservation = themeCatalog.objectWillChange.sink { [weak self] _ in
+            self?.objectWillChange.send()
+        }
         refreshThemes()
         refreshCLIStatus()
         updateAccessibilityStatus()
         updateAgentDetection()
         startAccessibilityPolling()
-        if engineOn {
-            KBPPulseManager.modifyBacklightSettings()
-            startEngine()
-            AgentHookRuntime.shared.start(in: self)
-            SystemEventRuntime.shared.start(in: self)
-        }
+        if engineOn { startEngineServices() }
     }
 
     func refreshCLIStatus() {
         cliInstalledPath = CLISymlinkManager.installedPath
-        cliOnPATH = CLISymlinkManager.isOnPATH
+        guard !cliPathCheckPending else { return }
+        cliPathCheckPending = true
+        CLISymlinkManager.isOnPATHAsync { [weak self] result in
+            guard let self else { return }
+            cliPathCheckPending = false
+            cliOnPath = result
+        }
     }
 
     /// Updates the accessibility-granted state exposed to the UI.
@@ -161,13 +188,6 @@ final class AppState: ObservableObject {
         }
     }
 
-    func installCLI() {
-        if CLISymlinkManager.install() {
-            cliInstalledPath = CLISymlinkManager.installedPath
-            cliOnPATH = CLISymlinkManager.isOnPATH
-        }
-    }
-
     /// Starts periodic polling for accessibility status and agent detection.
     private func startAccessibilityPolling() {
         agentPollTimer?.invalidate()
@@ -177,18 +197,79 @@ final class AppState: ObservableObject {
         }
     }
 
-    func refreshThemes() {
-        let names = ((try? FileManager.default.contentsOfDirectory(atPath: Self.themesDir.path)) ?? [])
-            .filter { $0.hasSuffix(".json") && $0 != "hooks.json" }
-            .map { String($0.dropLast(5)) }
-            .sorted()
-        themes = names
-        let saved = UserDefaults.standard.string(forKey: "selectedTheme")
-        selectedTheme = names.contains(saved ?? "\u{0}") ? (saved ?? "") : (names.first ?? "")
-        if selectedTheme != saved {
-            UserDefaults.standard.set(selectedTheme, forKey: "selectedTheme")
+    /// Reloads the catalog and reconciles playback. Returns true when it
+    /// (re)started the engine, so callers can avoid starting it twice.
+    @discardableResult
+    func refreshThemes() -> Bool {
+        guard themeCatalog.reload() else {
+            // Directory unreadable: keep whatever is playing, but never keep
+            // the keyboard settings taken over with nothing playing.
+            if !engineStarted, !preview.isPlaying {
+                KBPPulseManager.restoreBacklightSettings()
+            }
+            return false
         }
+        let preEffectiveTheme = effectiveTheme
+        let loaded = ensureLoadableSelectedTheme()
+        let effectiveChangedDuringEnsure = effectiveTheme != preEffectiveTheme
         pruneOverrides()
+        // No loadable theme remains: stop playback instead of looping the
+        // deleted/corrupt theme still held by the engine thread.
+        guard loaded else {
+            if engineOn { engine.stop() }
+            engineStarted = false
+            if !preview.isPlaying { KBPPulseManager.restoreBacklightSettings() }
+            return false
+        }
+        // Restart when the fallback changed the playing theme, or when the
+        // engine is not running (e.g. an earlier load failure stopped it),
+        // so fixing or deleting theme files externally can recover playback.
+        if engineOn, effectiveChangedDuringEnsure || !engineStarted {
+            // Services not started yet means this is the launch path, and
+            // starting them already starts playback: do not start twice.
+            guard servicesStarted else {
+                startEngineServices()
+                return engineStarted
+            }
+            return startEngine()
+        }
+        return false
+    }
+
+    /// Resolves the selection to the first loadable theme, trying the saved
+    /// name, then the current selection, then catalog order. A loadable
+    /// fallback that differs from the saved value is persisted; a name that
+    /// failed to load is never persisted. Returns false when no theme loads.
+    @discardableResult
+    private func ensureLoadableSelectedTheme() -> Bool {
+        let names = themes
+        let saved = UserDefaults.standard.string(forKey: "selectedTheme")
+        var candidates: [String] = []
+        if let saved, names.contains(saved) { candidates.append(saved) }
+        if names.contains(selectedTheme), !candidates.contains(selectedTheme) {
+            candidates.append(selectedTheme)
+        }
+        for name in names where !candidates.contains(name) { candidates.append(name) }
+
+        var lastError: Error?
+        for name in candidates {
+            do {
+                _ = try themeCatalog.library.load(name)
+                selectedTheme = name
+                themeLoadError = nil
+                if !names.isEmpty, name != saved {
+                    UserDefaults.standard.set(name, forKey: "selectedTheme")
+                }
+                return true
+            } catch {
+                lastError = error
+            }
+        }
+        selectedTheme = ""
+        themeLoadError = names.isEmpty
+            ? "No themes available to load."
+            : "Could not load any theme: \(lastError?.localizedDescription ?? "unknown error")"
+        return false
     }
 
     // MARK: - Bindings shared by menu and Settings window
@@ -208,53 +289,98 @@ final class AppState: ObservableObject {
     }
 
     var themeBinding: Binding<String> {
-        Binding(get: { self.selectedTheme }, set: { self.selectTheme($0) })
+        Binding(get: { self.selectedTheme }, set: { _ = self.selectTheme($0) })
+    }
+
+    var loginItemBinding: Binding<Bool> {
+        Binding(get: { self.isLoginItemEnabled }, set: { self.setLoginItem($0) })
     }
 
     func setEngine(_ on: Bool) {
-        guard on != engineOn else { return }
-        stopPreview()
+        // Toggling on while already on retries a start that previously
+        // failed (engineStarted == false) instead of being a no-op.
+        guard on != engineOn || (on && !engineStarted) else { return }
+        // Update the desired state first: stopping a preview consults it to
+        // decide whether to hand the keyboard settings back or keep them
+        // for the playback that follows.
         engineOn = on
+        stopPreview()
         UserDefaults.standard.set(on, forKey: "engineEnabled")
         if on {
-            KBPPulseManager.modifyBacklightSettings()
-            startEngine()
-            AgentHookRuntime.shared.start(in: self)
-            SystemEventRuntime.shared.start(in: self)
+            if servicesStarted {
+                _ = startEngine()
+            } else {
+                startEngineServices()
+            }
         } else {
-            SystemEventRuntime.shared.stop()
-            AgentHookRuntime.shared.stop()
-            engine.stop()
-            KBPPulseManager.restoreBacklightSettings()
+            stopEngineServices()
         }
     }
 
     /// User action: picks the persisted base theme and drops any hook override.
-    func selectTheme(_ name: String) {
-        guard themes.contains(name) else { return }
-        guard name != selectedTheme || overrideTheme != nil else { return }
+    /// Returns true when the theme is active (including already selected);
+    /// false when it failed to load, in which case the current selection
+    /// is preserved and never persisted over.
+    @discardableResult
+    func selectTheme(_ name: String) -> Bool {
+        guard themes.contains(name) else { return false }
+        // Same-name re-selection is a no-op only while that theme is
+        // actually playing; when the engine is stopped it retries the start.
+        guard name != selectedTheme || overrideTheme != nil || !engineStarted else { return true }
+        let theme: Theme
+        do {
+            theme = try themeCatalog.library.load(name)
+        } catch {
+            themeLoadError = "Could not load theme \"\(name)\": \(error.localizedDescription)"
+            return false
+        }
+        if let message = unplayableMessage(for: theme, name: name) {
+            themeLoadError = message
+            return false
+        }
         stopPreview()
         overrides.removeAll()
-        overrideOrder.removeAll()
         overrideTheme = nil
         selectedTheme = name
         UserDefaults.standard.set(name, forKey: "selectedTheme")
-        if engineOn { startEngine() }
+        themeLoadError = nil
+        if engineOn {
+            // Take the backlight over before the loop thread can write a
+            // brightness, or the saved originals are KBPulse's own values.
+            KBPPulseManager.modifyBacklightSettings()
+            engine.setTheme(theme)
+            engineStarted = true
+        }
+        AgentHookRuntime.resetForThemeSelection()
+        return true
     }
 
     /// Applies a transient hook theme. `owner` lets one hook layer clear
     /// only its own override without disturbing another layer's.
-    func applyOverrideTheme(_ name: String, owner: String) {
-        guard themes.contains(name), overrides[owner] != name else { return }
-        overrides[owner] = name
-        overrideOrder.removeAll { $0 == owner }
-        overrideOrder.append(owner)
-        updateOverrideTheme()
+    /// Returns true only when the requested override theme is playing. On
+    /// a failed start the owner's previous override is restored (or the
+    /// owner removed when it had none), the revealed theme is restarted,
+    /// and this returns false unconditionally. Re-applying a theme the
+    /// owner already holds but that is buried under another owner promotes
+    /// that owner back to the top.
+    @discardableResult
+    func applyOverrideTheme(_ name: String, owner: String) -> Bool {
+        guard themes.contains(name) else { return false }
+        guard overrides.current != name else { return true }
+        let previous = overrides.theme(for: owner)
+        overrides.push(owner: owner, theme: name)
+        if updateOverrideTheme() { return true }
+        if let previous {
+            overrides.push(owner: owner, theme: previous)
+        } else {
+            overrides.remove(owner: owner)
+        }
+        _ = updateOverrideTheme()
+        return false
     }
 
     func clearOverride(owner: String) {
-        guard overrides.removeValue(forKey: owner) != nil else { return }
-        overrideOrder.removeAll { $0 == owner }
+        guard overrides.remove(owner: owner) else { return }
         updateOverrideTheme()
     }
 
@@ -300,6 +426,33 @@ final class AppState: ObservableObject {
 
     // MARK: - Private
 
+    private func startEngineServices() {
+        guard !servicesStarted else { return }
+        servicesStarted = true
+        _ = ensureLoadableSelectedTheme()
+        // startEngine modifies backlight settings only on a successful start.
+        _ = startEngine()
+        AgentHookRuntime.shared.start(in: self)
+        SystemEventRuntime.shared.start(in: self)
+    }
+
+    private func stopEngineServices() {
+        guard servicesStarted else { return }
+        servicesStarted = false
+        SystemEventRuntime.shared.stop()
+        AgentHookRuntime.shared.stop()
+        engine.stop()
+        engineStarted = false
+        KBPPulseManager.restoreBacklightSettings()
+    }
+
+    static let accessibilitySettingsURL = URL(
+        string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!
+
+    func openAccessibilitySettings() {
+        NSWorkspace.shared.open(Self.accessibilitySettingsURL)
+    }
+
     /// Applies dock visibility for the current mode. Call on the main thread.
     private func applyActivationPolicy() {
         let policy: NSApplication.ActivationPolicy = iconDisplayMode.showsDock ? .regular : .accessory
@@ -307,14 +460,54 @@ final class AppState: ObservableObject {
         NSApp.setActivationPolicy(policy)
     }
 
-    private func startEngine(for requestedTheme: String? = nil) {
-        let theme = requestedTheme ?? effectiveTheme
-        guard !theme.isEmpty else { return }
-        let url = Self.themesDir.appendingPathComponent("\(theme).json")
-        guard FileManager.default.fileExists(atPath: url.path) else { return }
-        let raw = (try? ThemeStore.rawDictionary(at: url)) ?? [:]
-        guard let theme = try? ThemeStore.loadTheme(at: url) else { return }
-        engine.start(theme: theme, reactive: ReactiveMode(forEngine: raw))
+    /// Why a loaded theme cannot play, or nil when it can. Playability only
+    /// (no animations and no reactive section); editor validation issues
+    /// must not block playback of an imperfect theme.
+    private func unplayableMessage(for theme: Theme, name: String) -> String? {
+        guard theme.animations.isEmpty, theme.reactive == nil else { return nil }
+        return "Theme \"\(name)\" has no animations or typing reactions to play."
+    }
+
+    @discardableResult
+    private func startEngine(for requestedTheme: String? = nil) -> Bool {
+        let name = requestedTheme ?? effectiveTheme
+        guard !name.isEmpty else {
+            if themeLoadError == nil {
+                themeLoadError = "No themes available to load."
+            }
+            return failedStart()
+        }
+        do {
+            let theme = try themeCatalog.library.load(name)
+            if let message = unplayableMessage(for: theme, name: name) {
+                themeLoadError = message
+                return failedStart()
+            }
+            // Take the backlight over before the loop thread starts: it
+            // writes brightness immediately, and the saved originals must
+            // be the user's values, not KBPulse's own.
+            KBPPulseManager.modifyBacklightSettings()
+            engine.setTheme(theme)
+            themeLoadError = nil
+            engineStarted = true
+            return true
+        } catch {
+            themeLoadError = "Could not load theme \"\(name)\": \(error.localizedDescription)"
+            return failedStart()
+        }
+    }
+
+    /// Failure tail for startEngine: nothing is playing, so stop the engine
+    /// and hand the keyboard settings back instead of leaving idle dim
+    /// disabled. With the engine disabled another owner could still be
+    /// playing, so only reconcile what this path actually stopped.
+    private func failedStart() -> Bool {
+        if engineOn {
+            engine.stop()
+            KBPPulseManager.restoreBacklightSettings()
+        }
+        engineStarted = false
+        return false
     }
 
     // MARK: - Temporary theme preview
@@ -337,27 +530,36 @@ final class AppState: ObservableObject {
     }
 
     private func restorePreviewedTheme() {
-        if engineOn {
-            startEngine()
-        } else {
-            engine.stop()
-        }
+        if engineOn, startEngine() { return }
+        // Nothing is playing: give the keyboard settings back.
+        engine.stop()
+        engineStarted = false
+        KBPPulseManager.restoreBacklightSettings()
     }
 
-    private func updateOverrideTheme() {
+    /// Runs after a preview stopped the engine. Base playback is no longer
+    /// running, and with the engine disabled nothing will restart it, so the
+    /// keyboard settings go back to the user.
+    private func previewPlaybackStopped() {
+        engineStarted = false
+        if !engineOn { KBPPulseManager.restoreBacklightSettings() }
+    }
+
+    /// Recomputes the effective theme after an override change and starts
+    /// it when it changed or when the engine is not running. Returns false
+    /// only when that start failed.
+    @discardableResult
+    private func updateOverrideTheme() -> Bool {
         let before = effectiveTheme
-        overrideTheme = overrideOrder.last.flatMap { overrides[$0] }
-        if engineOn, effectiveTheme != before { startEngine() }
+        overrideTheme = overrides.current
+        guard engineOn else { return true }
+        guard effectiveTheme != before || !engineStarted else { return engineStarted }
+        return startEngine()
     }
 
     /// Drops overrides whose theme file disappeared.
     private func pruneOverrides() {
-        let stale = overrides.filter { !themes.contains($0.value) }.map(\.key)
-        guard !stale.isEmpty else { return }
-        for owner in stale {
-            overrides.removeValue(forKey: owner)
-            overrideOrder.removeAll { $0 == owner }
-        }
+        guard overrides.prune(validNames: Set(themes)) else { return }
         updateOverrideTheme()
     }
 
@@ -368,24 +570,82 @@ final class AppState: ObservableObject {
             selectedTheme = newName
             UserDefaults.standard.set(newName, forKey: "selectedTheme")
         }
-        for (owner, theme) in overrides where theme == oldName {
-            overrides[owner] = newName
-        }
+        overrides.rename(old: oldName, new: newName)
+        // The stack now holds the new name, but the published effective
+        // override is a separate copy. Left stale, the next start loads the
+        // old name, fails, and stops playback.
+        if overrideTheme == oldName { overrideTheme = newName }
         themeEdited(newName)
     }
 
     /// Restarts the loop with a fresh profile after the theme file was saved.
     func themeEdited(_ name: String) {
         stopPreview()
+        // Restart the saved theme first when it is the active one: refresh
+        // only starts when the engine is not running, so it cannot start it
+        // twice.
+        if engineOn, effectiveTheme == name { _ = startEngine(for: name) }
         refreshThemes()
-        if engineOn, effectiveTheme == name { startEngine() }
     }
 
     /// Re-reads the theme directory after files were added or removed and
     /// restarts the loop so a deleted theme cannot keep playing from memory.
     func themeFilesChanged() {
         stopPreview()
-        refreshThemes()
-        if engineOn { startEngine() }
+        let restarted = refreshThemes()
+        // A still-running engine holds the pre-refresh theme in memory;
+        // refresh only restarts it when the selection changed or it stopped.
+        if engineOn, !restarted { _ = startEngine() }
+    }
+}
+
+/// Hook theme overrides, one per owner. The most recently pushed owner wins.
+/// Transient: nothing here is persisted.
+struct OverrideStack {
+    private var themes: [String: String] = [:]
+    private var order: [String] = []
+
+    var entries: [(owner: String, theme: String)] {
+        order.compactMap { owner in themes[owner].map { (owner, $0) } }
+    }
+
+    var current: String? { entries.last?.theme }
+
+    func theme(for owner: String) -> String? { themes[owner] }
+
+    mutating func push(owner: String, theme: String) {
+        themes[owner] = theme
+        order.removeAll { $0 == owner }
+        order.append(owner)
+    }
+
+    @discardableResult
+    mutating func remove(owner: String) -> Bool {
+        guard themes.removeValue(forKey: owner) != nil else { return false }
+        order.removeAll { $0 == owner }
+        return true
+    }
+
+    mutating func removeAll() {
+        themes.removeAll()
+        order.removeAll()
+    }
+
+    /// Replaces an owner's theme without changing precedence.
+    mutating func update(theme: String, forOwner owner: String) {
+        guard themes[owner] != nil else { return }
+        themes[owner] = theme
+    }
+
+    mutating func prune(validNames: Set<String>) -> Bool {
+        let stale = entries.filter { !validNames.contains($0.theme) }.map(\.owner)
+        for owner in stale { remove(owner: owner) }
+        return !stale.isEmpty
+    }
+
+    mutating func rename(old: String, new: String) {
+        for entry in entries where entry.theme == old {
+            update(theme: new, forOwner: entry.owner)
+        }
     }
 }

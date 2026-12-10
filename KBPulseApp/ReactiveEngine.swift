@@ -11,6 +11,7 @@
 
 import ApplicationServices
 import Foundation
+import QuartzCore
 import os.log
 
 final class ReactiveEngine {
@@ -50,8 +51,8 @@ final class ReactiveEngine {
     /// Envelope: instant bump, linear decay from `floor + amount` down to
     /// `floor` over `decay` ms. Pure function so it can be tested standalone.
     static func brightness(elapsedMS: Double, amount: Double, floor: Double, decay: Double) -> Double {
-        guard amount > 0, decay > 0, elapsedMS >= 0, elapsedMS < decay else { return min(1, max(0, floor)) }
-        return min(1, max(0, floor + amount * (1 - elapsedMS / decay)))
+        guard amount > 0, decay > 0, elapsedMS >= 0, elapsedMS < decay else { return floor.clamped01 }
+        return (floor + amount * (1 - elapsedMS / decay)).clamped01
     }
 
     private func currentState() -> State? {
@@ -59,6 +60,14 @@ final class ReactiveEngine {
         let s = state
         stateLock.unlock()
         return s
+    }
+
+    /// Applies one bump. Caller holds `s.lock`.
+    private func applyImpulse(_ amount: Double, to s: State) {
+        s.amount = amount
+        s.timestamp = ProcessInfo.processInfo.systemUptime * 1000
+        s.seq += 1
+        s.hasEvent = true
     }
 
     /// Records a bump from outside the event tap (e.g. a hook flash).
@@ -74,10 +83,8 @@ final class ReactiveEngine {
         // Keep stateLock for the whole mutation so `run`'s teardown cannot
         // release the state we are touching. Lock order: stateLock -> s.lock.
         s.lock.lock()
-        s.amount = amount
-        s.timestamp = ProcessInfo.processInfo.systemUptime * 1000
-        s.seq += 1
-        s.hasEvent = true
+        applyImpulse(amount, to: s)
+        s.idleApplied = false
         s.lock.unlock()
         stateLock.unlock()
         haptic.tap(.click)
@@ -95,6 +102,9 @@ final class ReactiveEngine {
         let s = State()
         s.lock.lock()
         s.cfg = cfg
+        // Idle counts from install, not boot: timestamp defaults to 0, which
+        // would make the first tick look idle forever ago and dim at once.
+        s.timestamp = CACurrentMediaTime() * 1000
         s.onBump = { [weak self] cue in self?.haptic.tap(cue) }
         s.lock.unlock()
         stateLock.lock()
@@ -102,10 +112,7 @@ final class ReactiveEngine {
         if let pending = pendingImpulse {
             pendingImpulse = nil
             s.lock.lock()
-            s.amount = pending
-            s.timestamp = ProcessInfo.processInfo.systemUptime * 1000
-            s.seq += 1
-            s.hasEvent = true
+            applyImpulse(pending, to: s)
             s.lock.unlock()
         }
         stateLock.unlock()
@@ -133,7 +140,7 @@ final class ReactiveEngine {
         }
         if let timer { CFRunLoopAddTimer(CFRunLoopGetCurrent(), timer, .defaultMode) }
         ambientStart = ProcessInfo.processInfo.systemUptime * 1000
-        KBPAnimator.setBrightness(Float(min(1, max(0, cfg.floor))), withDuration: 2500)
+        KBPAnimator.setBrightness(Float(cfg.floor.clamped01), withDuration: 2500)
         lastTapCheck = 0
         CFRunLoopRun()
 
@@ -149,7 +156,7 @@ final class ReactiveEngine {
         stateLock.unlock()
         Unmanaged<State>.fromOpaque(refcon).release()
         // Resting state, matching the breathing loop's shutdown fade.
-        KBPAnimator.setBrightness(Float(min(1, max(0, cfg.floor))), withDuration: 2500)
+        KBPAnimator.setBrightness(Float(cfg.floor.clamped01), withDuration: 2500)
         return true
     }
 
@@ -172,6 +179,7 @@ final class ReactiveEngine {
         let timestamp = s.timestamp
         let seq = s.seq
         let hasEvent = s.hasEvent
+        let idleApplied = s.idleApplied
         s.lock.unlock()
         let elapsed = now - timestamp
         let blend = cfg.blend && ambient != nil
@@ -182,21 +190,25 @@ final class ReactiveEngine {
         }()
         let idle = cfg.idleDim > 0 && elapsed >= cfg.idleDim
         if idle {
-            if !s.idleApplied {
+            if !idleApplied {
                 KBPAnimator.setBrightness(0, withDuration: 1200)
-                s.idleApplied = true
+                // Re-check seq: a keystroke may have cleared the flag while
+                // the animator call ran.
+                s.lock.lock()
+                if s.seq == seq { s.idleApplied = true }
+                s.lock.unlock()
             }
             return
         }
         guard hasEvent else {
-            if blend { KBPAnimator.setBrightness(Float(min(1, max(0, ambientLevel))), withDuration: 0) }
+            if blend { KBPAnimator.setBrightness(Float(ambientLevel.clamped01), withDuration: 0) }
             return
         }
         if elapsed >= Double(cfg.decay) {
             // Write the resting level once, then stop writing until the next
             // event. Keep `hasEvent` if a newer bump landed during this tick.
             let rest = blend ? max(cfg.floor, ambientLevel) : cfg.floor
-            KBPAnimator.setBrightness(Float(min(1, max(0, rest))), withDuration: 0)
+            KBPAnimator.setBrightness(Float(rest.clamped01), withDuration: 0)
             s.lock.lock()
             if s.seq == seq { s.hasEvent = false }
             s.lock.unlock()
@@ -207,42 +219,78 @@ final class ReactiveEngine {
         KBPAnimator.setBrightness(Float(level), withDuration: 0)
     }
 
+    private enum BumpKind {
+        case space, enter, tab, escape, delete, navigation
+
+        /// Bump magnitude for this key, plus the haptic it plays.
+        func bump(in cfg: ReactiveMode) -> (amount: Double, cue: HapticCue) {
+            switch self {
+            case .space: (cfg.spaceBump, .click)
+            case .enter: (cfg.enterBump, .click)
+            case .tab: (cfg.tabBump, .tick)
+            case .escape: (cfg.escapeBump, .click)
+            case .delete: (cfg.deleteBump, .tick)
+            case .navigation: (cfg.navigationBump, .tick)
+            }
+        }
+    }
+
+    private static let keyBumps: [UInt16: BumpKind] = [
+        49: .space,                              // kVK_Space
+        36: .enter, 76: .enter,                  // kVK_Return, keypad enter
+        48: .tab,                                // kVK_Tab
+        53: .escape,                             // kVK_Escape
+        51: .delete, 117: .delete,               // kVK_Delete, kVK_ForwardDelete
+        115: .navigation, 116: .navigation,      // kVK_Home, kVK_PageUp
+        119: .navigation, 121: .navigation,      // kVK_End, kVK_PageDown
+        123: .navigation, 124: .navigation,      // kVK_LeftArrow, kVK_RightArrow
+        125: .navigation, 126: .navigation,      // kVK_DownArrow, kVK_UpArrow
+    ]
+
     private static let tapCallback: CGEventTapCallBack = { _, type, event, refcon -> Unmanaged<CGEvent>? in
         guard let refcon else { return nil }
         let s = Unmanaged<State>.fromOpaque(refcon).takeUnretainedValue()
         var cue = HapticCue.tick
+        var onBump: ((HapticCue) -> Void)?
         s.lock.lock()
-        defer { s.lock.unlock() }
         switch type {
         case .keyDown:
             // Autorepeats fire continuously while a key is held; they would
             // pin the brightness at max, so they don't count as new bumps.
-            guard event.getIntegerValueField(.keyboardEventAutorepeat) == 0 else { return nil }
-            let code = event.getIntegerValueField(.keyboardEventKeycode)
-            switch code {
-            case 49: s.amount = s.cfg.spaceBump; cue = .click      // kVK_Space
-            case 36, 76: s.amount = s.cfg.enterBump; cue = .click  // kVK_Return, keypad enter
-            case 48: s.amount = s.cfg.tabBump                      // kVK_Tab
-            case 53: s.amount = s.cfg.escapeBump; cue = .click     // kVK_Escape
-            case 51, 117: s.amount = s.cfg.deleteBump              // Delete, forward delete
-            case 115, 116, 119, 121, 123, 124, 125, 126:
-                s.amount = s.cfg.navigationBump                     // Home/Page/End/Arrows
-            default: s.amount = s.cfg.bump
+            guard event.getIntegerValueField(.keyboardEventAutorepeat) == 0 else {
+                s.lock.unlock()
+                return nil
+            }
+            let code = UInt16(truncatingIfNeeded: event.getIntegerValueField(.keyboardEventKeycode))
+            if let kind = ReactiveEngine.keyBumps[code] {
+                let bump = kind.bump(in: s.cfg)
+                s.amount = bump.amount
+                cue = bump.cue
+            } else {
+                s.amount = s.cfg.bump
             }
         case .flagsChanged:
             // Fires on press and release; a release that leaves nothing held
             // has empty flags and doesn't count as a bump.
-            guard event.flags.rawValue != 0 else { return nil }
+            guard event.flags.rawValue != 0 else {
+                s.lock.unlock()
+                return nil
+            }
             s.amount = s.cfg.modifierBump
             cue = .thump
         default:
+            s.lock.unlock()
             return nil
         }
         s.timestamp = ProcessInfo.processInfo.systemUptime * 1000
         s.seq += 1
         s.hasEvent = true
         s.idleApplied = false
-        s.onBump?(cue)
+        onBump = s.onBump
+        s.lock.unlock()
+        // Haptic tap does UserDefaults + IOKit I/O; run it unlocked, like
+        // impulse(), so a slow tap never blocks the decay timer.
+        onBump?(cue)
         return nil
     }
 }
