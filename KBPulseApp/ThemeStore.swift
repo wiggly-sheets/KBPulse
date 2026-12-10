@@ -33,11 +33,6 @@ enum ThemeStore {
         Theme(dictionary: try rawDictionary(at: url))
     }
 
-    /// First user-facing problem, or nil when the dictionary is a valid theme.
-    static func validateTheme(_ dict: [String: Any]) -> String? {
-        Theme(dictionary: dict).validate().first?.description
-    }
-
     /// Validates and writes atomically. Assumes caller holds the in-memory
     /// copy for rollback; the caller's copy is untouched on failure.
     static func write(_ dict: [String: Any], to url: URL) throws {
@@ -53,29 +48,26 @@ enum ThemeStore {
         try write(theme.dictionary(), to: url)
     }
 
-    /// Creates Pulse.json, a typing-reactive example theme, if missing.
-    static func createReactiveExampleIfMissing(in directory: URL = ThemeLocations.themesDir) {
-        let url = directory.appendingPathComponent("Pulse.json")
-        guard !FileManager.default.fileExists(atPath: url.path) else { return }
-        try? write(Theme.reactiveExample, to: url)
-    }
-
-    /// Creates Yawn.json from the one built-in default theme if missing.
-    static func createDefaultYawnIfMissing(in directory: URL = ThemeLocations.themesDir) {
-        let url = directory.appendingPathComponent("Yawn.json")
-        guard !FileManager.default.fileExists(atPath: url.path) else { return }
-        try? write(Theme.defaultYawn, to: url)
-    }
-
-    /// Seeds the starter themes exactly once. A deleted starter stays deleted.
+    /// Seeds the starter themes exactly once. A deleted starter stays deleted,
+    /// and a failed write leaves the seed flag unset so the next launch retries.
     static func seedInitialThemesIfNeeded(in directory: URL = ThemeLocations.themesDir,
                                           defaults: UserDefaults = .standard) {
         guard !defaults.bool(forKey: "themesSeeded") else { return }
         let names = ThemeLibrary(root: directory).names()
         if names.isEmpty {
-            createDefaultYawnIfMissing(in: directory)
-            createReactiveExampleIfMissing(in: directory)
+            guard writeIfMissing(Theme.defaultYawn, named: "Yawn.json", in: directory),
+                  writeIfMissing(Theme.reactiveExample, named: "Pulse.json", in: directory) else {
+                return
+            }
         }
         defaults.set(true, forKey: "themesSeeded")
+    }
+
+    /// Writes only when the file is absent. False when the write failed.
+    @discardableResult
+    private static func writeIfMissing(_ theme: Theme, named file: String, in directory: URL) -> Bool {
+        let url = directory.appendingPathComponent(file)
+        guard !FileManager.default.fileExists(atPath: url.path) else { return true }
+        return (try? write(theme, to: url)) != nil
     }
 }

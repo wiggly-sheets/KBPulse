@@ -10,12 +10,21 @@
 import Foundation
 
 struct ThemeIssue: Equatable {
-    let path: String
+    /// Where a problem lives. Typed so callers stop matching on strings.
+    enum Path: Hashable {
+        case name
+        case animations
+        case homepage
+        case previewImageURL
+        case animation(UUID)
+        case reactive
+    }
+
+    let path: Path
+    let label: String
     let message: String
 
-    var description: String {
-        path.isEmpty ? message : "\(path): \(message)"
-    }
+    var description: String { "\(label): \(message)" }
 }
 
 enum HapticCue: String, CaseIterable, Identifiable {
@@ -45,20 +54,64 @@ enum HapticCue: String, CaseIterable, Identifiable {
     }
 }
 
+/// Tolerant field readers shared by the theme, animation and reaction decoders.
+private enum Field {
+    static func string(_ value: Any?) -> String? {
+        value as? String
+    }
+
+    static func number(_ value: Any?) -> Double? {
+        guard let value = (value as? NSNumber)?.doubleValue, value.isFinite else { return nil }
+        return value
+    }
+
+    static func int(_ value: Any?) -> Int? {
+        guard let value = number(value) else { return nil }
+        return Int(min(1_000_000, max(-1_000_000, value)))
+    }
+}
+
 struct Theme {
     static let knownKeys: Set<String> = [
         "Name", "Description", "Author", "Version", "Homepage",
         "Preview Image URL", "Animations", "Reactive", "Haptics",
     ]
 
+    /// Only non-string keys need presence tracking; a nil string is absent.
+    static let presentKeys: Set<String> = ["Haptics"]
+
+    /// Links shown on the theme identity card.
+    enum URLField: CaseIterable {
+        case homepage
+        case previewImage
+
+        var label: String {
+            switch self {
+            case .homepage: "Homepage"
+            case .previewImage: "Preview Image URL"
+            }
+        }
+
+        var path: ThemeIssue.Path {
+            switch self {
+            case .homepage: .homepage
+            case .previewImage: .previewImageURL
+            }
+        }
+    }
+
     var name = ""
-    var comment = ""
-    var author = ""
-    var version = ""
-    var homepage = ""
-    var previewImageURL = ""
+    var comment: String?
+    var author: String?
+    var version: String?
+    var homepage: String?
+    var previewImageURL: String?
     var animations: [Animation] = []
     var reactive: ReactiveMode?
+    /// Verbatim `Enabled: false` Reactive section from decode. Emitted
+    /// unchanged while `reactive` is nil, so saving a disabled section
+    /// does not drop keys this version does not understand.
+    var disabledReactiveRaw: [String: Any]?
     var haptics = false
     var unknown: [String: Any] = [:]
     var present: Set<String> = []
@@ -69,9 +122,11 @@ struct Theme {
             "Haptic", "Repeat", "Jitter",
         ]
 
+        static let presentKeys: Set<String> = ["Haptic", "Repeat", "Jitter"]
+
         let id = UUID()
         var name = ""
-        var comment = ""
+        var comment: String?
         var brightness = 0.0
         var fadeDuration = 0.0
         var delay = 0.0
@@ -81,7 +136,7 @@ struct Theme {
         var unknown: [String: Any] = [:]
         var present: Set<String> = []
 
-        init(name: String = "", comment: String = "", brightness: Double = 0,
+        init(name: String = "", comment: String? = nil, brightness: Double = 0,
              fadeDuration: Double = 0, delay: Double = 0,
              haptic: HapticCue = .none, repeatCount: Int = 1, jitter: Double = 0,
              unknown: [String: Any] = [:], present: Set<String> = []) {
@@ -98,15 +153,15 @@ struct Theme {
         }
 
         init(dictionary: [String: Any]) {
-            name = Self.string(dictionary["Name"]) ?? ""
-            comment = Self.string(dictionary["Description"]) ?? ""
-            brightness = Self.number(dictionary["Brightness"]) ?? 0
-            fadeDuration = Self.number(dictionary["Fade Duration"]) ?? 0
-            delay = Self.number(dictionary["Delay"]) ?? 0
-            haptic = HapticCue(rawValue: Self.string(dictionary["Haptic"]) ?? "") ?? .none
-            repeatCount = max(1, Int(Self.number(dictionary["Repeat"]) ?? 1))
-            jitter = Self.number(dictionary["Jitter"]) ?? 0
-            present = Set(dictionary.keys).intersection(Self.knownKeys)
+            name = Field.string(dictionary["Name"]) ?? ""
+            comment = Field.string(dictionary["Description"])
+            brightness = Field.number(dictionary["Brightness"]) ?? 0
+            fadeDuration = Field.number(dictionary["Fade Duration"]) ?? 0
+            delay = Field.number(dictionary["Delay"]) ?? 0
+            haptic = HapticCue(rawValue: Field.string(dictionary["Haptic"]) ?? "") ?? .none
+            repeatCount = Field.int(dictionary["Repeat"]) ?? 1
+            jitter = Field.number(dictionary["Jitter"]) ?? 0
+            present = Set(dictionary.keys).intersection(Self.presentKeys)
             var extra: [String: Any] = [:]
             for (key, value) in dictionary where !Self.knownKeys.contains(key) {
                 extra[key] = value
@@ -114,10 +169,18 @@ struct Theme {
             unknown = extra
         }
 
+        /// Copy with a fresh identity, so two rows never share an `id`.
+        func duplicated() -> Animation {
+            Animation(name: name, comment: comment, brightness: brightness,
+                      fadeDuration: fadeDuration, delay: delay, haptic: haptic,
+                      repeatCount: repeatCount, jitter: jitter,
+                      unknown: unknown, present: present)
+        }
+
         func dictionary() -> [String: Any] {
             var dict = unknown
             dict["Name"] = name
-            if !comment.isEmpty || present.contains("Description") {
+            if let comment {
                 dict["Description"] = comment
             }
             dict["Brightness"] = brightness
@@ -134,32 +197,30 @@ struct Theme {
             }
             return dict
         }
-
-        private static func string(_ value: Any?) -> String? {
-            value as? String
-        }
-
-        private static func number(_ value: Any?) -> Double? {
-            (value as? NSNumber)?.doubleValue
-        }
     }
 
     init() {}
 
     init(dictionary: [String: Any]) {
-        name = Self.string(dictionary["Name"]) ?? ""
-        comment = Self.string(dictionary["Description"]) ?? ""
-        author = Self.string(dictionary["Author"]) ?? ""
-        version = Self.string(dictionary["Version"]) ?? ""
-        homepage = Self.string(dictionary["Homepage"]) ?? ""
-        previewImageURL = Self.string(dictionary["Preview Image URL"]) ?? ""
+        name = Field.string(dictionary["Name"]) ?? ""
+        comment = Field.string(dictionary["Description"])
+        author = Field.string(dictionary["Author"])
+        version = Field.string(dictionary["Version"])
+        homepage = Field.string(dictionary["Homepage"])
+        previewImageURL = Field.string(dictionary["Preview Image URL"])
         animations = ((dictionary["Animations"] as? [[String: Any]]) ?? [])
             .map(Animation.init(dictionary:))
+        // Absent section or `Enabled: false` both mean off. A disabled
+        // section stays nil but is kept verbatim for encode (see above).
         if let section = dictionary["Reactive"] as? [String: Any] {
-            reactive = ReactiveMode(section: section)
+            if (section["Enabled"] as? Bool) == false {
+                disabledReactiveRaw = section
+            } else {
+                reactive = ReactiveMode(section: section)
+            }
         }
         haptics = (dictionary["Haptics"] as? NSNumber)?.boolValue ?? false
-        present = Set(dictionary.keys).intersection(Self.knownKeys)
+        present = Set(dictionary.keys).intersection(Self.presentKeys)
         var extra: [String: Any] = [:]
         for (key, value) in dictionary where !Self.knownKeys.contains(key) {
             extra[key] = value
@@ -167,53 +228,98 @@ struct Theme {
         unknown = extra
     }
 
+    /// Reactive values stored in a disabled section, for re-enabling.
+    /// `Enabled` is dropped so the restored mode encodes as active.
+    func restoredReactiveMode() -> ReactiveMode? {
+        guard let disabledReactiveRaw else { return nil }
+        var section = disabledReactiveRaw
+        section.removeValue(forKey: "Enabled")
+        return ReactiveMode(section: section)
+    }
+
+    /// The URL for an identity link, or nil when empty or unusable.
+    func url(for field: URLField) -> URL? {
+        guard let raw = rawURL(field), !raw.isEmpty,
+              let url = URL(string: raw), url.scheme != nil else { return nil }
+        return url
+    }
+
+    /// Identity links that are set but not valid URLs.
+    var invalidURLFields: [URLField] {
+        URLField.allCases.filter { field in
+            guard let raw = rawURL(field), !raw.isEmpty else { return false }
+            return url(for: field) == nil
+        }
+    }
+
+    private func rawURL(_ field: URLField) -> String? {
+        let value: String?
+        switch field {
+        case .homepage: value = homepage
+        case .previewImage: value = previewImageURL
+        }
+        return value?.trimmingCharacters(in: .whitespaces)
+    }
+
     func validate() -> [ThemeIssue] {
         var issues: [ThemeIssue] = []
         if name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            issues.append(ThemeIssue(path: "Name", message: "Theme name is required."))
+            issues.append(ThemeIssue(path: .name, label: "Name",
+                                     message: "Theme name is required."))
         }
-        if animations.isEmpty && reactive?.enabled != true {
+        if animations.isEmpty && reactive == nil {
             issues.append(ThemeIssue(
-                path: "Animations",
+                path: .animations,
+                label: "Animations",
                 message: "Add at least one animation, or enable typing reactions."))
         }
-        for (label, value) in [("Homepage", homepage), ("Preview Image URL", previewImageURL)] {
-            let trimmed = value.trimmingCharacters(in: .whitespaces)
-            if !trimmed.isEmpty, URL(string: trimmed)?.scheme == nil {
-                issues.append(ThemeIssue(
-                    path: label,
-                    message: "\(label) must be a valid URL, or empty."))
-            }
+        for field in invalidURLFields {
+            issues.append(ThemeIssue(
+                path: field.path,
+                label: field.label,
+                message: "\(field.label) must be a valid URL, or empty."))
         }
+        if let url = url(for: .previewImage),
+           url.scheme?.lowercased() != "https" || url.host == nil {
+            issues.append(ThemeIssue(
+                path: URLField.previewImage.path,
+                label: URLField.previewImage.label,
+                message: "Preview Image URL must be an https URL, or empty."))
+        }
+        // Non-finite values are rejected alongside the ranges: NaN passes
+        // every plain comparison, and the numeric editor can type it in.
         for (index, animation) in animations.enumerated() {
-            let path = "Animations[\(index)]"
+            let label = "Animations[\(index)]"
+            let path = ThemeIssue.Path.animation(animation.id)
+            func add(_ message: String) {
+                issues.append(ThemeIssue(path: path, label: label, message: message))
+            }
             if animation.name.trimmingCharacters(in: .whitespaces).isEmpty {
-                issues.append(ThemeIssue(path: path, message: "Animation \(index + 1) needs a name."))
+                add("Animation \(index + 1) needs a name.")
             }
-            if animation.brightness < 0 || animation.brightness > 1 {
-                issues.append(ThemeIssue(
-                    path: path,
-                    message: "Animation \(index + 1) brightness must be 0-1."))
+            if !animation.brightness.isFinite || animation.brightness < 0 || animation.brightness > 1 {
+                add("Animation \(index + 1) brightness must be 0-1.")
             }
-            if animation.fadeDuration < 0 {
-                issues.append(ThemeIssue(
-                    path: path,
-                    message: "Animation \(index + 1) fade duration must be at least 0."))
+            if !animation.fadeDuration.isFinite || animation.fadeDuration < 0 {
+                add("Animation \(index + 1) fade duration must be at least 0.")
             }
-            if animation.delay < 0 {
-                issues.append(ThemeIssue(
-                    path: path,
-                    message: "Animation \(index + 1) delay must be at least 0."))
+            if animation.fadeDuration > 60_000 {
+                add("Animation \(index + 1) fade duration must be at most 60000.")
+            }
+            if !animation.delay.isFinite || animation.delay < 0 {
+                add("Animation \(index + 1) delay must be at least 0.")
+            }
+            if animation.delay > 60_000 {
+                add("Animation \(index + 1) delay must be at most 60000.")
             }
             if animation.repeatCount < 1 {
-                issues.append(ThemeIssue(
-                    path: path,
-                    message: "Animation \(index + 1) repeat must be at least 1."))
+                add("Animation \(index + 1) repeat must be at least 1.")
             }
-            if animation.jitter < 0 || animation.jitter > 1 {
-                issues.append(ThemeIssue(
-                    path: path,
-                    message: "Animation \(index + 1) jitter must be 0-1."))
+            if animation.repeatCount > 100 {
+                add("Animation \(index + 1) repeat must be at most 100.")
+            }
+            if !animation.jitter.isFinite || animation.jitter < 0 || animation.jitter > 1 {
+                add("Animation \(index + 1) jitter must be 0-1.")
             }
         }
         if let reactive {
@@ -228,20 +334,35 @@ struct Theme {
                 ("Delete bump", reactive.deleteBump),
                 ("Navigation bump", reactive.navigationBump),
             ]
-            for (label, value) in unitValues where value < 0 || value > 1 {
+            for (label, value) in unitValues where !value.isFinite || value < 0 || value > 1 {
                 issues.append(ThemeIssue(
-                    path: "Reactive",
+                    path: .reactive,
+                    label: "Reactive",
                     message: "Reactive \(label.lowercased()) must be 0-1."))
             }
-            if reactive.decay < 0 {
+            if !reactive.decay.isFinite || reactive.decay < 0 {
                 issues.append(ThemeIssue(
-                    path: "Reactive",
+                    path: .reactive,
+                    label: "Reactive",
                     message: "Reactive decay must be at least 0."))
             }
-            if reactive.idleDim < 0 {
+            if reactive.decay > 60_000 {
                 issues.append(ThemeIssue(
-                    path: "Reactive",
+                    path: .reactive,
+                    label: "Reactive",
+                    message: "Reactive decay must be at most 60000."))
+            }
+            if !reactive.idleDim.isFinite || reactive.idleDim < 0 {
+                issues.append(ThemeIssue(
+                    path: .reactive,
+                    label: "Reactive",
                     message: "Reactive idle dim must be at least 0."))
+            }
+            if reactive.idleDim > 60_000 {
+                issues.append(ThemeIssue(
+                    path: .reactive,
+                    label: "Reactive",
+                    message: "Reactive idle dim must be at most 60000."))
             }
         }
         return issues
@@ -250,18 +371,23 @@ struct Theme {
     func dictionary() -> [String: Any] {
         var dict = unknown
         dict["Name"] = name
-        for (key, value) in [
+        let strings: [(String, String?)] = [
             ("Description", comment),
             ("Author", author),
             ("Version", version),
             ("Homepage", homepage),
             ("Preview Image URL", previewImageURL),
-        ] where !value.isEmpty || present.contains(key) {
-            dict[key] = value
+        ]
+        for (key, value) in strings {
+            if let value {
+                dict[key] = value
+            }
         }
         dict["Animations"] = animations.map { $0.dictionary() }
         if let reactive {
             dict["Reactive"] = reactive.dictionary()
+        } else if let disabledReactiveRaw {
+            dict["Reactive"] = disabledReactiveRaw
         } else {
             dict.removeValue(forKey: "Reactive")
         }
@@ -278,7 +404,6 @@ struct Theme {
         theme.comment = "A calm, breath-like animation that somewhat resembles the sleep indicator on older MacBooks."
         theme.author = "EthanRDoesMC"
         theme.homepage = "https://ethanrdoesmc.com/"
-        theme.previewImageURL = " "
         theme.animations = [
             Animation(name: "Fade In", comment: "Fades the keyboard to full brightness",
                       brightness: 1, fadeDuration: 2500, delay: 0),
@@ -294,7 +419,6 @@ struct Theme {
         theme.version = "1.0.0"
         theme.comment = "Lights up on each keypress and fades back down. Runs instead of the breathing loop."
         theme.author = "EthanRDoesMC"
-        theme.previewImageURL = " "
         theme.reactive = ReactiveMode()
         return theme
     }()
@@ -302,24 +426,16 @@ struct Theme {
     static func newTheme(named name: String) -> Theme {
         var theme = defaultYawn
         theme.name = name
-        theme.comment = ""
-        theme.author = ""
-        theme.homepage = ""
-        theme.previewImageURL = ""
+        theme.comment = nil
+        theme.author = nil
+        theme.homepage = nil
+        theme.previewImageURL = nil
         theme.animations = theme.animations.map { animation in
             var animation = animation
             animation.fadeDuration = 1000
             return animation
         }
         return theme
-    }
-
-    private static func string(_ value: Any?) -> String? {
-        value as? String
-    }
-
-    private static func number(_ value: Any?) -> Double? {
-        (value as? NSNumber)?.doubleValue
     }
 }
 
@@ -369,7 +485,7 @@ enum ThemeTemplate: String, CaseIterable, Identifiable {
             var theme = Theme()
             theme.name = name
             theme.animations = [
-                Theme.Animation(name: "Steady", comment: "",
+                Theme.Animation(name: "Steady",
                                 brightness: 0.5, fadeDuration: 500, delay: 1000),
             ]
             return theme
@@ -378,9 +494,9 @@ enum ThemeTemplate: String, CaseIterable, Identifiable {
         case .pulse:
             var theme = Theme.newTheme(named: name)
             theme.animations = [
-                Theme.Animation(name: "Pulse Up", comment: "",
+                Theme.Animation(name: "Pulse Up",
                                 brightness: 1, fadeDuration: 120, delay: 60),
-                Theme.Animation(name: "Pulse Down", comment: "",
+                Theme.Animation(name: "Pulse Down",
                                 brightness: 0, fadeDuration: 300, delay: 600),
             ]
             return theme
@@ -397,62 +513,87 @@ enum ThemeTemplate: String, CaseIterable, Identifiable {
 /// instead of the theme's animation loop. Values are kept as written so the
 /// validator can report bad files; playback clamps them.
 struct ReactiveMode {
-    var enabled = true
-    var bump = 0.7          // brightness added on a normal keydown [0, 1]
-    var decay = 400.0       // ms from bump back down to floor
-    var floor = 0.0         // resting brightness
-    var spaceBump = 0.9     // distinct bump for space
-    var enterBump = 0.9     // distinct bump for return / keypad enter
-    var modifierBump = 0.5  // distinct bump for modifier press
-    var tabBump = 0.5
-    var escapeBump = 0.6
-    var deleteBump = 0.5
-    var navigationBump = 0.5
-    var blend = false       // mix the animation loop under key bumps
-    var idleDim = 0.0       // ms after the last key before dimming to 0; 0 is off
+    static let knownKeys: Set<String> = [
+        "Enabled", "Bump", "Decay Duration", "Floor", "Space Bump",
+        "Enter Bump", "Modifier Bump", "Tab Bump", "Escape Bump",
+        "Delete Bump", "Navigation Bump", "Blend", "Idle Dim",
+    ]
 
-    /// Nil when the theme has no usable reactive section (missing or
-    /// disabled): the engine then runs the animation loop as before.
-    init?(forEngine raw: [String: Any]) {
-        guard let section = raw["Reactive"] as? [String: Any],
-              (section["Enabled"] as? Bool) ?? true else { return nil }
-        self.init(section: section)
+    var bump: Double           // brightness added on a normal keydown [0, 1]
+    var decay: Double          // ms from bump back down to floor
+    var floor: Double          // resting brightness
+    var spaceBump: Double      // distinct bump for space
+    var enterBump: Double      // distinct bump for return / keypad enter
+    var modifierBump: Double   // distinct bump for modifier press
+    var tabBump: Double
+    var escapeBump: Double
+    var deleteBump: Double
+    var navigationBump: Double
+    var blend: Bool            // mix the animation loop under key bumps
+    var idleDim: Double        // ms after the last key before dimming to 0; 0 is off
+    /// Keys this version does not understand, merged back at encode.
+    /// Known keys always win over `unknown`.
+    var unknown: [String: Any] = [:]
+
+    init(bump: Double = 0.7, decay: Double = 400, floor: Double = 0,
+         spaceBump: Double = 0.9, enterBump: Double = 0.9, modifierBump: Double = 0.5,
+         tabBump: Double = 0.5, escapeBump: Double = 0.6, deleteBump: Double = 0.5,
+         navigationBump: Double = 0.5, blend: Bool = false, idleDim: Double = 0,
+         unknown: [String: Any] = [:]) {
+        self.bump = bump
+        self.decay = decay
+        self.floor = floor
+        self.spaceBump = spaceBump
+        self.enterBump = enterBump
+        self.modifierBump = modifierBump
+        self.tabBump = tabBump
+        self.escapeBump = escapeBump
+        self.deleteBump = deleteBump
+        self.navigationBump = navigationBump
+        self.blend = blend
+        self.idleDim = idleDim
+        self.unknown = unknown
     }
 
-    init(section: [String: Any] = [:]) {
-        if let value = section["Enabled"] as? Bool { enabled = value }
-        if let value = Self.number(section["Bump"]) { bump = value }
-        if let value = Self.number(section["Decay Duration"]) { decay = value }
-        if let value = Self.number(section["Floor"]) { floor = value }
-        if let value = Self.number(section["Space Bump"]) { spaceBump = value }
-        if let value = Self.number(section["Enter Bump"]) { enterBump = value }
-        if let value = Self.number(section["Modifier Bump"]) { modifierBump = value }
-        if let value = Self.number(section["Tab Bump"]) { tabBump = value }
-        if let value = Self.number(section["Escape Bump"]) { escapeBump = value }
-        if let value = Self.number(section["Delete Bump"]) { deleteBump = value }
-        if let value = Self.number(section["Navigation Bump"]) { navigationBump = value }
+    init(section: [String: Any]) {
+        self.init()
+        if let value = Field.number(section["Bump"]) { bump = value }
+        if let value = Field.number(section["Decay Duration"]) { decay = value }
+        if let value = Field.number(section["Floor"]) { floor = value }
+        if let value = Field.number(section["Space Bump"]) { spaceBump = value }
+        if let value = Field.number(section["Enter Bump"]) { enterBump = value }
+        if let value = Field.number(section["Modifier Bump"]) { modifierBump = value }
+        if let value = Field.number(section["Tab Bump"]) { tabBump = value }
+        if let value = Field.number(section["Escape Bump"]) { escapeBump = value }
+        if let value = Field.number(section["Delete Bump"]) { deleteBump = value }
+        if let value = Field.number(section["Navigation Bump"]) { navigationBump = value }
         if let value = section["Blend"] as? Bool { blend = value }
-        if let value = Self.number(section["Idle Dim"]) { idleDim = value }
+        if let value = Field.number(section["Idle Dim"]) { idleDim = value }
+        var extra: [String: Any] = [:]
+        for (key, value) in section where !Self.knownKeys.contains(key) {
+            extra[key] = value
+        }
+        unknown = extra
     }
 
+    /// `Enabled` is never written: presence of the section is the switch.
+    /// Unknown keys merge in first, so known keys always win.
     func dictionary() -> [String: Any] {
-        ["Enabled": enabled,
-         "Bump": bump,
-         "Decay Duration": decay,
-         "Floor": floor,
-         "Space Bump": spaceBump,
-         "Enter Bump": enterBump,
-         "Modifier Bump": modifierBump,
-         "Tab Bump": tabBump,
-         "Escape Bump": escapeBump,
-         "Delete Bump": deleteBump,
-         "Navigation Bump": navigationBump,
-         "Blend": blend,
-         "Idle Dim": idleDim]
-    }
-
-    private static func number(_ value: Any?) -> Double? {
-        (value as? NSNumber)?.doubleValue
+        var dict = unknown
+        dict.removeValue(forKey: "Enabled")
+        dict["Bump"] = bump
+        dict["Decay Duration"] = decay
+        dict["Floor"] = floor
+        dict["Space Bump"] = spaceBump
+        dict["Enter Bump"] = enterBump
+        dict["Modifier Bump"] = modifierBump
+        dict["Tab Bump"] = tabBump
+        dict["Escape Bump"] = escapeBump
+        dict["Delete Bump"] = deleteBump
+        dict["Navigation Bump"] = navigationBump
+        dict["Blend"] = blend
+        dict["Idle Dim"] = idleDim
+        return dict
     }
 
     /// Maps a vertical position in the curve to a bump amount. The top of

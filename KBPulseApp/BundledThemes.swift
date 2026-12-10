@@ -8,39 +8,26 @@ struct BundledTheme: Identifiable {
 
     let id: String
     let kind: Kind
-    let summary: String
     let theme: Theme
+
+    var summary: String { theme.comment ?? "" }
 }
 
 enum BundledThemes {
     static let all: [BundledTheme] = standard + reactive
 
-    private static func animation(_ name: String,
-                                  _ brightness: Double,
-                                  _ fade: Double,
-                                  _ delay: Double) -> [String: Any] {
-        [
-            "Name": name,
-            "Brightness": brightness,
-            "Fade Duration": fade,
-            "Delay": delay
-        ]
-    }
-
     private static func standard(_ name: String,
                                  _ summary: String,
-                                 _ animations: [[String: Any]],
+                                 _ animations: [Theme.Animation],
                                  haptics: Bool = false) -> BundledTheme {
-        var dictionary: [String: Any] = [
-            "Name": name,
-            "Description": summary,
-            "Author": "KBPulse",
-            "Version": "1.0.0",
-            "Animations": animations
-        ]
-        if haptics { dictionary["Haptics"] = true }
-        return BundledTheme(id: name, kind: .standard, summary: summary,
-                            theme: Theme(dictionary: dictionary))
+        var theme = Theme()
+        theme.name = name
+        theme.comment = summary
+        theme.author = "KBPulse"
+        theme.version = "1.0.0"
+        theme.animations = animations
+        theme.haptics = haptics
+        return BundledTheme(id: name, kind: .standard, theme: theme)
     }
 
     private static func reactive(_ name: String,
@@ -52,87 +39,77 @@ enum BundledThemes {
                                  enter: Double,
                                  modifier: Double,
                                  haptics: Bool = false) -> BundledTheme {
-        let section: [String: Any] = [
-            "Enabled": true,
-            "Bump": bump,
-            "Decay Duration": decay,
-            "Floor": floor,
-            "Space Bump": space,
-            "Enter Bump": enter,
-            "Modifier Bump": modifier
-        ]
-        var dictionary: [String: Any] = [
-            "Name": name,
-            "Description": summary,
-            "Author": "KBPulse",
-            "Version": "1.0.0",
-            "Animations": [],
-            "Reactive": section
-        ]
-        if haptics { dictionary["Haptics"] = true }
-        return BundledTheme(id: name, kind: .reactive, summary: summary,
-                            theme: Theme(dictionary: dictionary))
+        var theme = Theme()
+        theme.name = name
+        theme.comment = summary
+        theme.author = "KBPulse"
+        theme.version = "1.0.0"
+        theme.reactive = ReactiveMode(bump: bump, decay: decay, floor: floor,
+                                      spaceBump: space, enterBump: enter,
+                                      modifierBump: modifier)
+        theme.haptics = haptics
+        return BundledTheme(id: name, kind: .reactive, theme: theme)
     }
 
     private static let standard: [BundledTheme] = [
         standard("Sunrise", "A slow dawn that holds, then settles into a warm glow.", [
-            animation("Dawn", 1.0, 8000, 4000),
-            animation("Settle", 0.15, 6000, 2000)
+            Theme.Animation(name: "Dawn", brightness: 1.0, fadeDuration: 8000, delay: 4000),
+            Theme.Animation(name: "Settle", brightness: 0.15, fadeDuration: 6000, delay: 2000)
         ]),
         standard("Heartbeat", "Two quick thumps, then a quiet pause.", [
-            animation("First thump", 0.85, 80, 120),
-            animation("First release", 0.25, 120, 80),
-            animation("Second thump", 0.9, 90, 250),
-            animation("Rest", 0.1, 400, 800)
+            Theme.Animation(name: "First thump", brightness: 0.85, fadeDuration: 80, delay: 120),
+            Theme.Animation(name: "First release", brightness: 0.25, fadeDuration: 120, delay: 80),
+            Theme.Animation(name: "Second thump", brightness: 0.9, fadeDuration: 90, delay: 250),
+            Theme.Animation(name: "Rest", brightness: 0.1, fadeDuration: 400, delay: 800)
         ], haptics: true),
         standard("Sonar", "One bright ping and a long, dark echo.", [
-            animation("Ping", 0.9, 40, 50),
-            animation("Echo", 0.1, 2200, 1800)
+            Theme.Animation(name: "Ping", brightness: 0.9, fadeDuration: 40, delay: 50),
+            Theme.Animation(name: "Echo", brightness: 0.1, fadeDuration: 2200, delay: 1800)
         ]),
         standard("Lightning", "A sharp double flash, then darkness.", [
-            animation("First strike", 1.0, 30, 60),
-            animation("Afterglow", 0.2, 50, 80),
-            animation("Second strike", 1.0, 30, 40),
-            animation("Blackout", 0.0, 500, 2500)
+            Theme.Animation(name: "First strike", brightness: 1.0, fadeDuration: 30, delay: 60),
+            Theme.Animation(name: "Afterglow", brightness: 0.2, fadeDuration: 50, delay: 80),
+            Theme.Animation(name: "Second strike", brightness: 1.0, fadeDuration: 30, delay: 40),
+            Theme.Animation(name: "Blackout", brightness: 0.0, fadeDuration: 500, delay: 2500)
         ], haptics: true),
         standard("Morse", "KBP in Morse code: dash-dot-dash, dash-dot-dot-dot, dot-dash-dash-dot.", morseSteps(),
                  haptics: true),
         standard("Metronome", "A four-beat bar with a strong downbeat.", [
-            animation("Downbeat", 1.0, 50, 80),
-            animation("Offbeat", 0.2, 50, 0),
-            animation("Beat", 0.6, 50, 80),
-            animation("Offbeat", 0.2, 50, 0),
-            animation("Beat", 0.6, 50, 80),
-            animation("Offbeat", 0.2, 50, 0),
-            animation("Weak beat", 0.4, 50, 200)
+            Theme.Animation(name: "Downbeat", brightness: 1.0, fadeDuration: 50, delay: 80),
+            Theme.Animation(name: "Offbeat", brightness: 0.2, fadeDuration: 50, delay: 0),
+            Theme.Animation(name: "Beat", brightness: 0.6, fadeDuration: 50, delay: 80),
+            Theme.Animation(name: "Offbeat", brightness: 0.2, fadeDuration: 50, delay: 0),
+            Theme.Animation(name: "Beat", brightness: 0.6, fadeDuration: 50, delay: 80),
+            Theme.Animation(name: "Offbeat", brightness: 0.2, fadeDuration: 50, delay: 0),
+            Theme.Animation(name: "Weak beat", brightness: 0.4, fadeDuration: 50, delay: 200)
         ], haptics: true),
         standard("Ticker", "A steady two-tap rhythm, like quiet typing.", [
-            animation("Tick", 0.5, 30, 70),
-            animation("Tick", 0.5, 30, 370)
+            Theme.Animation(name: "Tick", brightness: 0.5, fadeDuration: 30, delay: 70),
+            Theme.Animation(name: "Tick", brightness: 0.5, fadeDuration: 30, delay: 370)
         ]),
         standard("Ember", "A low glow that breathes instead of pulsing.", [
-            animation("Glow", 0.35, 3000, 2000),
-            animation("Cool", 0.12, 3000, 1500)
+            Theme.Animation(name: "Glow", brightness: 0.35, fadeDuration: 3000, delay: 2000),
+            Theme.Animation(name: "Cool", brightness: 0.12, fadeDuration: 3000, delay: 1500)
         ]),
         standard("On Air", "A recording light that blinks between bright and half-lit.", [
-            animation("On", 0.9, 200, 5000),
-            animation("Dip", 0.5, 150, 100),
-            animation("On", 0.9, 200, 5000),
-            animation("Dip", 0.5, 150, 100)
+            Theme.Animation(name: "On", brightness: 0.9, fadeDuration: 200, delay: 5000),
+            Theme.Animation(name: "Dip", brightness: 0.5, fadeDuration: 150, delay: 100),
+            Theme.Animation(name: "On", brightness: 0.9, fadeDuration: 200, delay: 5000),
+            Theme.Animation(name: "Dip", brightness: 0.5, fadeDuration: 150, delay: 100)
         ]),
         standard("Rain", "Twenty short droplets with uneven gaps.", rainSteps()),
         standard("Tide", "A slow swell that holds, then retreats.", [
-            animation("Swell", 0.6, 4000, 1000),
-            animation("Retreat", 0.2, 3000, 3000)
+            Theme.Animation(name: "Swell", brightness: 0.6, fadeDuration: 4000, delay: 1000),
+            Theme.Animation(name: "Retreat", brightness: 0.2, fadeDuration: 3000, delay: 3000)
         ]),
         standard("Nightlight", "Barely-there light for late nights.", [
-            animation("Dim", 0.15, 5000, 10000),
-            animation("Off", 0.0, 5000, 5000)
+            Theme.Animation(name: "Dim", brightness: 0.15, fadeDuration: 5000, delay: 10000),
+            Theme.Animation(name: "Off", brightness: 0.0, fadeDuration: 5000, delay: 5000)
         ]),
         standard("Disco", "A fast alternating strobe. Off by default.", (0..<8).map { index in
-            animation(index.isMultiple(of: 2) ? "Flash" : "Dark",
-                      index.isMultiple(of: 2) ? 1.0 : 0.0,
-                      120, 130)
+            Theme.Animation(name: index.isMultiple(of: 2) ? "Flash" : "Dark",
+                            brightness: index.isMultiple(of: 2) ? 1.0 : 0.0,
+                            fadeDuration: 120, delay: 130)
         })
     ]
 
@@ -159,15 +136,17 @@ enum BundledThemes {
                  space: 0.7, enter: 0.9, modifier: 0.4)
     ]
 
-    private static func morseSteps() -> [[String: Any]] {
-        var steps: [[String: Any]] = []
+    private static func morseSteps() -> [Theme.Animation] {
+        var steps: [Theme.Animation] = []
 
         func pulse(_ isLong: Bool) {
-            steps.append(animation(isLong ? "Dash" : "Dot", 0.9, 20, isLong ? 340 : 100))
+            steps.append(Theme.Animation(name: isLong ? "Dash" : "Dot", brightness: 0.9,
+                                         fadeDuration: 20, delay: isLong ? 340 : 100))
         }
 
         func gap(_ isLong: Bool) {
-            steps.append(animation("Gap", 0.0, 20, isLong ? 340 : 100))
+            steps.append(Theme.Animation(name: "Gap", brightness: 0.0,
+                                         fadeDuration: 20, delay: isLong ? 340 : 100))
         }
 
         // K: -.-
@@ -179,13 +158,14 @@ enum BundledThemes {
         return steps
     }
 
-    private static func rainSteps() -> [[String: Any]] {
+    private static func rainSteps() -> [Theme.Animation] {
         let levels = [0.45, 0.7, 0.55, 0.8, 0.35, 0.65, 0.5, 0.75, 0.4, 0.6,
                       0.8, 0.45, 0.7, 0.55, 0.85, 0.5, 0.65, 0.4, 0.75, 0.6]
         let holds = [120.0, 420, 180, 650, 90, 300, 510, 140, 380, 220,
                      600, 110, 460, 250, 90, 540, 160, 330, 480, 200]
         return levels.enumerated().map { index, level in
-            animation("Drop \(index + 1)", level, 40, holds[index])
+            Theme.Animation(name: "Drop \(index + 1)", brightness: level,
+                            fadeDuration: 40, delay: holds[index])
         }
     }
 }
