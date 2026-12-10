@@ -12,16 +12,13 @@
 NS_ASSUME_NONNULL_BEGIN
 
 @interface KBPPulseManager : NSObject
-@property(nonatomic,strong) KeyboardBrightnessClient * brightnessClient;
-@property(atomic,readwrite) BOOL paused;
-+(id)sharedInstance;
 +(void)loadPrivateFrameworks;
 +(void)modifyBacklightSettings;
 +(void)configure;
 +(KeyboardBrightnessClient *)brightnessClient;
-+(NSString *)configurationFile;
 +(void)restoreBacklightSettings;
-/// Restores settings left modified by a previous run that did not quit cleanly.
+/// Restores settings left modified by a previous run that did not quit
+/// cleanly. Does nothing while the process that owns the snapshot is alive.
 +(void)restoreOrphanedSettings;
 +(unsigned long long)keyboardID;
 @end

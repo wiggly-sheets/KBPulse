@@ -8,6 +8,7 @@
 //  when added to the shell rc (zsh adds it by default on 10.15+).
 //
 
+import Darwin
 import Foundation
 
 /// Result of a symlink install attempt.
@@ -73,8 +74,9 @@ struct CLISymlinkManager {
         let task = Process()
         task.executableURL = URL(fileURLWithPath: "/bin/zsh")
         task.arguments = ["-lc", "command -v kbpulse"]
-        let pipe = Pipe()
-        task.standardOutput = pipe
+        // Only the exit status matters. An unread Pipe deadlocks once the child
+        // fills the pipe buffer while the main thread busy-waits below.
+        task.standardOutput = FileHandle.nullDevice
         task.standardError = FileHandle.nullDevice
         do {
             try task.run()
@@ -93,6 +95,17 @@ struct CLISymlinkManager {
         return task.terminationStatus == 0
     }
 
+    /// Async PATH check: runs the shell probe off the main thread and
+    /// calls back on main, so a slow shell profile cannot block the UI.
+    static func isOnPATHAsync(completion: @escaping (Bool) -> Void) {
+        DispatchQueue.global(qos: .utility).async {
+            let result = isOnPATH
+            DispatchQueue.main.async {
+                completion(result)
+            }
+        }
+    }
+
     /// Current installed path, if any. Returns nil when nothing is installed.
     static var installedPath: URL? {
         guard FileManager.default.fileExists(atPath: installPath.path) else { return nil }
@@ -105,15 +118,6 @@ struct CLISymlinkManager {
         return FileManager.default.fileExists(atPath: resolved.path) ? resolved : nil
     }
 
-    /// Install or refresh the symlink. Returns true on success.
-    @discardableResult
-    static func install() -> Bool {
-        switch installWithStatus() {
-        case .alreadyInstalled, .installed: return true
-        case .missingBundledCLI, .protectedFile, .failure: return false
-        }
-    }
-
     /// Install or refresh the symlink. Returns rich status on success/failure.
     @discardableResult
     static func installWithStatus() -> CLIInstallResult {
@@ -121,27 +125,46 @@ struct CLISymlinkManager {
         guard fm.fileExists(atPath: bundledCLIPath.path) else {
             return .missingBundledCLI
         }
-        do {
-            try fm.createDirectory(at: installDir, withIntermediateDirectories: true)
-            // Check for a symlink even when it is dangling: `fileExists`
-            // follows the link and returns false for a broken one, which used
-            // to turn a simple upgrade into a generic failure.
-            // Earlier builds placed the CLI in Contents/MacOS, so treat that
-            // path as ours too and upgrade in place.
-            let legacyPath = Bundle.main.bundleURL
-                .appendingPathComponent("Contents/MacOS/kbpulse").path
-            if let existingDest = try? fm.destinationOfSymbolicLink(atPath: installPath.path) {
-                if existingDest == bundledCLIPath.path || existingDest == legacyPath {
-                    try fm.removeItem(at: installPath)
-                } else {
-                    // Existing symlink points elsewhere — refuse to overwrite.
-                    return .protectedFile(installPath)
-                }
-            } else if fm.fileExists(atPath: installPath.path) {
-                // Not a symlink at all — likely a user file; refuse to overwrite.
+        // Check for a symlink even when it is dangling: `fileExists` follows
+        // the link and returns false for a broken one, which used to turn a
+        // simple upgrade into a generic failure. Earlier builds placed the CLI
+        // in Contents/MacOS, so treat that path as ours too and upgrade in place.
+        let legacyPath = Bundle.main.bundleURL
+            .appendingPathComponent("Contents/MacOS/kbpulse").path
+        var needsReplacement = false
+        if let existingDest = try? fm.destinationOfSymbolicLink(atPath: installPath.path) {
+            let resolved = URL(fileURLWithPath: existingDest, relativeTo: installDir).path
+            if resolved == bundledCLIPath.path {
+                return .alreadyInstalled(installPath)
+            }
+            guard resolved == legacyPath else {
+                // Existing symlink points elsewhere — refuse to overwrite.
                 return .protectedFile(installPath)
             }
-            try fm.createSymbolicLink(at: installPath, withDestinationURL: bundledCLIPath)
+            needsReplacement = true
+        } else if fm.fileExists(atPath: installPath.path) {
+            // Not a symlink at all — likely a user file; refuse to overwrite.
+            return .protectedFile(installPath)
+        }
+        do {
+            try fm.createDirectory(at: installDir, withIntermediateDirectories: true)
+            if needsReplacement {
+                // Link the new target beside the old one first, so the path
+                // keeps resolving while the switch happens.
+                let temporaryURL = installDir.appendingPathComponent(
+                    "\(installPath.lastPathComponent).tmp-\(ProcessInfo.processInfo.processIdentifier)")
+                try? fm.removeItem(at: temporaryURL)
+                try fm.createSymbolicLink(at: temporaryURL, withDestinationURL: bundledCLIPath)
+                // rename(2) swaps symlink-to-symlink atomically (no unlink
+                // window); replaceItemAt resolves the link and fails here.
+                if rename(temporaryURL.path, installPath.path) != 0 {
+                    try fm.removeItem(at: installPath)
+                    try fm.createSymbolicLink(at: installPath, withDestinationURL: bundledCLIPath)
+                    try? fm.removeItem(at: temporaryURL)
+                }
+            } else {
+                try fm.createSymbolicLink(at: installPath, withDestinationURL: bundledCLIPath)
+            }
             return .installed(installPath)
         } catch {
             return .failure(error.localizedDescription)

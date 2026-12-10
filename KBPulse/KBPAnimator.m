@@ -15,21 +15,4 @@
     [KBPPulseManager.brightnessClient setBrightness:brightness fadeSpeed:duration commit:true forKeyboard:kb];
 }
 
-+(void)brightenWithDuration:(int)duration {
-    [self setBrightness:1 withDuration:duration];
-}
-
-+(void)dimWithDuration:(int)duration {
-    [self setBrightness:0 withDuration:duration];
-}
-
-+(float)currentBrightness {
-    unsigned long long kb = [KBPPulseManager keyboardID];
-    return [KBPPulseManager.brightnessClient brightnessForKeyboard:kb];
-}
-
-+(BOOL)isBright {
-    return self.currentBrightness == 1.0;
-}
-
 @end
