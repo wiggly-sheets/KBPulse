@@ -19,12 +19,6 @@ struct KBPulseApp: App {
 
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
-    /// Ensures only one instance of the app runs; reopens the existing instance
-    /// rather than creating a new blank window.
-    static var sharedApplication: NSApplication {
-        NSApplication.shared
-    }
-
     @StateObject private var state = AppState()
 
     var body: some Scene {
@@ -33,7 +27,6 @@ struct KBPulseApp: App {
         // only works with a `Settings` scene.
         Window("KBPulse Settings", id: "settings") {
             SettingsView(state: state)
-                .hiddenTitlebar()
                 .frame(minWidth: 820, minHeight: 600)
         }
         .windowStyle(.hiddenTitleBar)
@@ -53,17 +46,6 @@ struct KBPulseApp: App {
     }
 }
 
-// MARK: - View extensions
-
-extension View {
-    /// Hides the title bar for menu bar app windows
-    func hiddenTitlebar() -> some View {
-        self
-            .frame(minWidth: 0, minHeight: 0)
-            .padding(0)
-    }
-}
-
 // MARK: - MenuContent
 
 struct MenuContent: View {
@@ -76,10 +58,7 @@ struct MenuContent: View {
             ForEach(state.themes, id: \.self) { Text($0).tag($0) }
         }
         .pickerStyle(.inline)
-        Toggle("Launch at login", isOn: Binding(
-            get: { state.isLoginItemEnabled },
-            set: { state.setLoginItem($0) }
-        ))
+        Toggle("Launch at login", isOn: state.loginItemBinding)
         Divider()
         Button("Settings…") {
             openWindow(id: "settings")

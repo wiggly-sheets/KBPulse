@@ -9,26 +9,27 @@
 import SwiftUI
 
 extension View {
+    @ViewBuilder
+    private func kbGlass<S: Shape, F: ShapeStyle>(in shape: S, fallback: F) -> some View {
+        if #available(macOS 26.0, *) {
+            glassEffect(.regular, in: shape)
+        } else {
+            background(fallback, in: shape)
+        }
+    }
+
     /// Applies the system Liquid Glass effect on macOS 26+, falling back to a
     /// subtle material on earlier systems.
     @ViewBuilder
     func kbGlassSurface(cornerRadius: CGFloat) -> some View {
-        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        if #available(macOS 26.0, *) {
-            glassEffect(.regular, in: shape)
-        } else {
-            background(.quaternary.opacity(0.35), in: shape)
-        }
+        kbGlass(in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous),
+                fallback: .quaternary.opacity(0.35))
     }
 
     /// Applies the system Liquid Glass effect to a capsule on macOS 26+.
     @ViewBuilder
     func kbGlassCapsule() -> some View {
-        if #available(macOS 26.0, *) {
-            glassEffect(.regular, in: Capsule())
-        } else {
-            background(.quaternary, in: Capsule())
-        }
+        kbGlass(in: Capsule(), fallback: .quaternary)
     }
 
     /// Uses the native glass button styles on macOS 26+, with bordered
