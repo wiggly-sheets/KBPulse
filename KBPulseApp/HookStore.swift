@@ -6,8 +6,8 @@
 //  for this file on its Hooks tab. AgentHookRuntime reacts to coding-agent
 //  detection and SystemEventRuntime reacts to app launches/terminations,
 //  wake, files landing in Downloads, app frontmost changes, screen lock/
-//  unlock, idle threshold, and music volume. See the hookType list below for
-//  every event class.
+//  unlock, idle threshold, and music volume. See `hookSpecs` for every
+//  event class.
 //
 //  Schema:
 //    [ { "hookType": "…", "trigger": "…", "action": "…", "theme": "…",
@@ -16,44 +16,36 @@
 //    cooldown — optional seconds before the same hook fires again. The key
 //               is optional; older files without it decode normally.
 //
-//    hookType — event class that fired.
-//              "agentAttention"  — a monitored agent process is alive and
-//                                  waiting for input. Backlight switches to
-//                                  its theme while it runs.
-//              "agentExit"       — a monitored agent process just exited.
-//                                  Supports "flash", then the base theme is
-//                                  restored.
-//              "appLaunched"     — a foreground app was launched.
-//              "appTerminated"   — an app is quitting.
-//              "wake"            — the Mac woke from sleep.
-//              "fileDownload"    — a new file appeared in Downloads.
-//              "appFrontmost"    — a different app became frontmost.
-//              "screenLock"      — the screen was locked.
-//              "screenUnlock"    — the screen was unlocked.
-//              "idleThreshold"   — the system was idle longer than the
-//                                  trigger threshold (seconds).
-//              "musicVolume"     — system output volume crossed the trigger
-//                                  threshold (0-100%). Empty trigger disables.
-//              "musicPlayback"   — play/pause or track change was observed.
-//                                  The public MediaPlayer API does not expose
-//                                  the source app, so the trigger must stay
-//                                  empty (any player).
-//    trigger  — matcher for the event.
+//    hookType — event class that fired. Menu order, display names, effects
+//              and the trigger rule live in `hookSpecs`. What each event
+//              means:
+//              agentAttention — a monitored agent process is alive and
+//                               waiting for input.
+//              agentExit      — a monitored agent process just exited.
+//              appLaunched    — a foreground app was launched.
+//              appTerminated  — an app is quitting.
+//              wake           — the Mac woke from sleep.
+//              fileDownload   — a new file appeared in Downloads.
+//              appFrontmost   — a different app became frontmost.
+//              screenLock     — the screen was locked.
+//              screenUnlock   — the screen was unlocked.
+//              idleThreshold  — the system was idle longer than the trigger.
+//              musicVolume    — system output volume crossed the trigger.
+//              musicPlayback  — play/pause or track change was observed.
+//    trigger  — matcher for the event, validated per spec (`TriggerRule`).
 //              Agents: executable basename, exact case-insensitive match.
-//              Apps:  bundle identifier or localised name, substring
-//                      match. Empty trigger matches anything (used by
-//                      sleep/wake, which fire for everyone).
+//              Apps:  bundle identifier or localised name, substring match;
+//                      "*" or "?" makes a glob. Empty matches any app.
 //              fileDownload: filename, substring match, or a glob such as
-//                      "*.zip" when the pattern contains "*" or "?".
-//                      Downloads ignores folders, hidden files, and partial
-//                      download suffixes (.crdownload, .download, .part,
-//                      .tmp, .filepart, .opdownload).
-//              appFrontmost: bundle identifier or localised name, substring
-//                      match (or glob with "*"/"?"). Empty matches any app.
-//              screenLock/screenUnlock: trigger must be empty.
-//              idleThreshold: numeric seconds (e.g. "300"). Empty uses
-//                      default 300 s. Non-numeric rejected.
-//              musicVolume: percentage 0-100 as string, or empty for off.
+//                      "*.zip". Downloads ignores folders, hidden files, and
+//                      partial download suffixes (.crdownload, .download,
+//                      .part, .tmp, .filepart, .opdownload).
+//              idleThreshold: numeric seconds (e.g. "300"); empty uses the
+//                      300 s default.
+//              musicVolume: percentage 0-100, empty turns the hook off.
+//              wake/screenLock/screenUnlock must be empty. musicPlayback
+//                      must be empty too: the public MediaPlayer API does not
+//                      expose the source app, so a filter would never fire.
 //    action   — engine behavior while the hook fires.
 //              "flash"   — quick brighten, fade back to rest, restore theme.
 //              "pulse"   — two quick brighten/dim beats, then fade out.
@@ -62,12 +54,11 @@
 //              "breathing" — switch to the hook theme (agent while it runs,
 //                            system event for 30 seconds).
 //              "activate" — make the hook theme the selected theme.
-//              "agentExit" allows flash, pulse, hold, and fade.
-//              "agentAttention" allows breathing and activate.
-//              All new system events allow all actions.
 //    theme    — profile to switch to while the hook fires; empty string
 //               keeps the current one.
 //    enabled  — whether the hook runs.
+//    unknown  — keys this build does not model are kept and written back, so
+//               saving in the editor never drops another version's fields.
 //
 //  What is NOT observable without a system extension: notifications from
 //  other apps, and download *progress*. "fileDownload" fires when the
@@ -76,6 +67,70 @@
 
 import Foundation
 
+/// Any JSON value, kept so keys this build does not model survive a
+/// load → save round trip.
+enum HookJSONValue: Codable, Hashable {
+    case string(String)
+    case int(Int64)
+    case uint(UInt64)
+    case number(Double)
+    case bool(Bool)
+    case null
+    case array([HookJSONValue])
+    case object([String: HookJSONValue])
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.singleValueContainer()
+        // Order matters: JSONDecoder fails a type mismatch instead of
+        // coercing. Int64/UInt64 come before Double so integer tokens
+        // round-trip exactly (integers above 2^53 would lose precision as
+        // Double); 1 and 1.0 both land in .int because Foundation accepts
+        // 1.0 as Int64, so the two spellings are not distinct cases here.
+        if c.decodeNil() { self = .null; return }
+        if let value = try? c.decode(Bool.self) { self = .bool(value); return }
+        if let value = try? c.decode(Int64.self) { self = .int(value); return }
+        if let value = try? c.decode(UInt64.self) { self = .uint(value); return }
+        if let value = try? c.decode(Double.self) {
+            // A non-finite result cannot be re-encoded; keep a neutral 0.
+            self = .number(value.isFinite ? value : 0)
+            return
+        }
+        if let value = try? c.decode(String.self) { self = .string(value); return }
+        if let value = try? c.decode([HookJSONValue].self) { self = .array(value); return }
+        if let value = try? c.decode([String: HookJSONValue].self) { self = .object(value); return }
+        // Only an unrepresentable number reaches here: every other JSON type
+        // decoded above, and Foundation throws for overflow like 1e400
+        // instead of yielding infinity. Keep the key as 0 so one oversized
+        // unknown value cannot drop the key or fail the whole file.
+        self = .number(0)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.singleValueContainer()
+        switch self {
+        case .string(let value): try c.encode(value)
+        case .int(let value): try c.encode(value)
+        case .uint(let value): try c.encode(value)
+        // A non-finite Double would make JSONEncoder throw and block every
+        // hook save; write 0.0 so one bad unknown value stays local.
+        case .number(let value): try c.encode(value.isFinite ? value : 0.0)
+        case .bool(let value): try c.encode(value)
+        case .null: try c.encodeNil()
+        case .array(let value): try c.encode(value)
+        case .object(let value): try c.encode(value)
+        }
+    }
+}
+
+/// Coding key for keys outside `Hook.CodingKeys`, so unknown keys and their
+/// values can be read back and written out.
+private struct HookExtraKey: CodingKey {
+    var stringValue: String
+    var intValue: Int? { nil }
+    init(stringValue: String) { self.stringValue = stringValue }
+    init?(intValue: Int) { nil }
+}
+
 struct Hook: Codable, Hashable {
     var hookType: String
     var trigger: String
@@ -83,15 +138,23 @@ struct Hook: Codable, Hashable {
     var theme: String
     var enabled: Bool
     var cooldown: Double?
+    /// Keys this build does not model, preserved across save.
+    var unknown: [String: HookJSONValue]
+
+    enum CodingKeys: String, CodingKey {
+        case hookType, trigger, action, theme, enabled, cooldown
+    }
 
     init(hookType: String, trigger: String = "", action: String = "",
-         theme: String = "", enabled: Bool = false, cooldown: Double? = nil) {
+         theme: String = "", enabled: Bool = false, cooldown: Double? = nil,
+         unknown: [String: HookJSONValue] = [:]) {
         self.hookType = hookType
         self.trigger = trigger
         self.action = action
         self.theme = theme
         self.enabled = enabled
         self.cooldown = cooldown
+        self.unknown = unknown
     }
 
     // Decode with defaults for missing or wrong-type keys, so one malformed
@@ -105,11 +168,77 @@ struct Hook: Codable, Hashable {
         theme = (try? c.decodeIfPresent(String.self, forKey: .theme)) ?? ""
         enabled = (try? c.decodeIfPresent(Bool.self, forKey: .enabled)) ?? false
         cooldown = try? c.decodeIfPresent(Double.self, forKey: .cooldown)
+
+        let all = try decoder.container(keyedBy: HookExtraKey.self)
+        var extra: [String: HookJSONValue] = [:]
+        for key in all.allKeys where CodingKeys(stringValue: key.stringValue) == nil {
+            if let value = try? all.decode(HookJSONValue.self, forKey: key) {
+                extra[key.stringValue] = value
+            }
+        }
+        unknown = extra
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(hookType, forKey: .hookType)
+        try c.encode(trigger, forKey: .trigger)
+        try c.encode(action, forKey: .action)
+        try c.encode(theme, forKey: .theme)
+        try c.encode(enabled, forKey: .enabled)
+        try c.encodeIfPresent(cooldown, forKey: .cooldown)
+        var all = encoder.container(keyedBy: HookExtraKey.self)
+        for (key, value) in unknown where CodingKeys(stringValue: key) == nil {
+            try all.encode(value, forKey: HookExtraKey(stringValue: key))
+        }
     }
 }
 
+/// Editor grouping for the hook list.
+enum HookCategory: String, CaseIterable {
+    case agent = "Agent"
+    case system = "System"
+    case media = "Media"
+}
+
+/// How a hook's trigger string is validated.
+enum TriggerRule {
+    /// Free text: bundle IDs, names, or a glob.
+    case pattern
+    /// The trigger carries no meaning; `message` explains why it must be empty.
+    case mustBeEmpty(String)
+    /// Optional positive number of seconds.
+    case seconds
+    /// Optional 0-100 percentage.
+    case percent
+    /// Required executable basename.
+    case agentName
+}
+
+/// Engine behavior while a hook fires. Raw values are the hooks.json
+/// spelling; Hook.action stays a plain String for file compatibility.
+enum HookAction: String, CaseIterable {
+    case breathing, activate, flash, pulse, hold, fade
+}
+
+/// One row of the hook type table: the single source for menu order, display
+/// names, allowed effects, editor labels and trigger validation.
+struct HookSpec {
+    let type: String
+    let displayName: String
+    let category: HookCategory
+    let actions: [HookAction]
+    let triggerLabel: String
+    let triggerHelp: String?
+    let isAgent: Bool
+    let triggerRule: TriggerRule
+}
+
 enum HookStore {
-    static var fileURL: URL { AppState.themesDir.appendingPathComponent("hooks.json") }
+    /// Test seam: when set, hooks.json lives here instead of Application
+    /// Support. Production code never sets this.
+    static var hooksFileURLOverride: URL?
+    static var fileURL: URL { hooksFileURLOverride ?? AppState.themesDir.appendingPathComponent("hooks.json") }
 
     enum LoadError: LocalizedError {
         case read(String)
@@ -148,11 +277,11 @@ enum HookStore {
         ]
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        guard let data = try? encoder.encode(defaults) else {
-            try? Data("[]".utf8).write(to: url, options: .atomic)
-            return
+        // Encoding the defaults cannot fail, but never fall back to writing an
+        // empty array: that would look like "no hooks" instead of "no file".
+        if let data = try? encoder.encode(defaults) {
+            try? data.write(to: url, options: .atomic)
         }
-        try? data.write(to: url, options: .atomic)
     }
 
     /// Writes the full hook list back to hooks.json.
@@ -161,31 +290,14 @@ enum HookStore {
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         let data = try encoder.encode(hooks)
         try data.write(to: fileURL, options: .atomic)
+        // Keep the cached copy in step with what the file now says.
+        cacheLock.lock()
+        hookCache = modificationDate(of: fileURL).map { ($0, hooks) }
+        cacheLock.unlock()
     }
 
-    /// Hook types documented in the header comment, in menu order.
-    static let hookTypes = [
-        "agentAttention", "agentExit", "appLaunched",
-        "appTerminated", "wake", "fileDownload",
-        "appFrontmost", "screenLock", "screenUnlock", "idleThreshold",
-        "musicVolume", "musicPlayback",
-    ]
-
-    /// User-facing event names. Keep the file keys internal.
-    static let hookTypeDisplayNames: [String: String] = [
-        "agentAttention": "Agent is working",
-        "agentExit": "Agent finishes",
-        "appLaunched": "App opens",
-        "appTerminated": "App quits",
-        "wake": "Mac wakes",
-        "fileDownload": "Download finishes",
-        "appFrontmost": "App comes to front",
-        "screenLock": "Screen locks",
-        "screenUnlock": "Screen unlocks",
-        "idleThreshold": "Mac is idle",
-        "musicVolume": "Volume changes",
-        "musicPlayback": "Music plays or pauses",
-    ]
+    /// All supported actions.
+    static let actions = ["flash", "pulse", "hold", "fade", "breathing", "activate"]
 
     /// User-facing effect names.
     static let actionDisplayNames: [String: String] = [
@@ -197,87 +309,106 @@ enum HookStore {
         "activate": "Activate theme",
     ]
 
-    static func hookTypeDisplayName(_ hookType: String) -> String {
-        hookTypeDisplayNames[hookType] ?? hookType
-    }
-
     static func actionDisplayName(_ action: String) -> String {
         actionDisplayNames[action] ?? action.capitalized
     }
 
-    /// All supported actions.
-    static let actions = ["flash", "pulse", "hold", "fade", "breathing", "activate"]
+    /// Every hook type, in menu order. One row per type; nothing else may
+    /// duplicate this list.
+    static let hookSpecs: [HookSpec] = [
+        HookSpec(type: "agentAttention", displayName: "Agent is working", category: .agent,
+                 actions: [.breathing, .activate], triggerLabel: "Agent command",
+                 triggerHelp: "Command name, for example claude or codex. Case-insensitive.",
+                 isAgent: true, triggerRule: .agentName),
+        HookSpec(type: "agentExit", displayName: "Agent finishes", category: .agent,
+                 actions: [.flash, .pulse, .hold, .fade], triggerLabel: "Agent command",
+                 triggerHelp: "Command name, for example claude or codex. Case-insensitive.",
+                 isAgent: true, triggerRule: .agentName),
+        HookSpec(type: "appLaunched", displayName: "App opens", category: .system,
+                 actions: [.flash, .pulse, .hold, .fade, .breathing, .activate], triggerLabel: "App",
+                 triggerHelp: "Bundle ID or app name, substring match. Empty = any app.",
+                 isAgent: false, triggerRule: .pattern),
+        HookSpec(type: "appTerminated", displayName: "App quits", category: .system,
+                 actions: [.flash, .pulse, .hold, .fade, .breathing, .activate], triggerLabel: "App",
+                 triggerHelp: "Bundle ID or app name, substring match. Empty = any app.",
+                 isAgent: false, triggerRule: .pattern),
+        HookSpec(type: "wake", displayName: "Mac wakes", category: .system,
+                 actions: [.flash, .pulse, .hold, .fade, .breathing, .activate], triggerLabel: "Trigger", triggerHelp: nil, isAgent: false,
+                 triggerRule: .mustBeEmpty("Mac wakes does not use a trigger.")),
+        HookSpec(type: "fileDownload", displayName: "Download finishes", category: .system,
+                 actions: [.flash, .pulse, .hold, .fade, .breathing, .activate], triggerLabel: "File name",
+                 triggerHelp: "Filename or glob pattern (e.g., *.zip). Empty = any download.",
+                 isAgent: false, triggerRule: .pattern),
+        HookSpec(type: "appFrontmost", displayName: "App comes to front", category: .system,
+                 actions: [.flash, .pulse, .hold, .fade, .breathing, .activate], triggerLabel: "App",
+                 triggerHelp: "Bundle ID, app name, or glob pattern. Empty = any app.",
+                 isAgent: false, triggerRule: .pattern),
+        HookSpec(type: "screenLock", displayName: "Screen locks", category: .system,
+                 actions: [.flash, .pulse, .hold, .fade, .breathing, .activate], triggerLabel: "Trigger", triggerHelp: nil, isAgent: false,
+                 triggerRule: .mustBeEmpty("Screen lock and unlock do not use a trigger.")),
+        HookSpec(type: "screenUnlock", displayName: "Screen unlocks", category: .system,
+                 actions: [.flash, .pulse, .hold, .fade, .breathing, .activate], triggerLabel: "Trigger", triggerHelp: nil, isAgent: false,
+                 triggerRule: .mustBeEmpty("Screen lock and unlock do not use a trigger.")),
+        HookSpec(type: "idleThreshold", displayName: "Mac is idle", category: .system,
+                 actions: [.flash, .pulse, .hold, .fade, .breathing, .activate], triggerLabel: "Idle seconds",
+                 triggerHelp: "Seconds (e.g., 300). Empty = default 300s.",
+                 isAgent: false, triggerRule: .seconds),
+        HookSpec(type: "musicVolume", displayName: "Volume changes", category: .media,
+                 actions: [.flash, .pulse, .hold, .fade, .breathing, .activate], triggerLabel: "Volume",
+                 triggerHelp: "Volume threshold 0-100. Empty = disabled.",
+                 isAgent: false, triggerRule: .percent),
+        HookSpec(type: "musicPlayback", displayName: "Music plays or pauses", category: .media,
+                 actions: [.flash, .pulse, .hold, .fade, .breathing, .activate], triggerLabel: "Trigger",
+                 triggerHelp: "macOS does not expose the source media app, so leave the trigger empty to match any player.",
+                 isAgent: false,
+                 triggerRule: .mustBeEmpty("Music playback cannot filter by app. Leave the trigger empty.")),
+    ]
 
-    /// Returns the actions allowed for a hook type.
+    static func spec(for hookType: String) -> HookSpec? {
+        hookSpecs.first { $0.type == hookType }
+    }
+
+    /// Returns the actions allowed for a hook type. Unknown types allow all,
+    /// matching what the engine can perform.
     static func allowedActions(for hookType: String) -> [String] {
-        switch hookType {
-        case "agentAttention": return ["breathing", "activate"]
-        case "agentExit": return ["flash", "pulse", "hold", "fade"]
-        case "appFrontmost", "screenLock", "screenUnlock", "idleThreshold", "musicVolume", "musicPlayback": return actions
-        default: return actions
-        }
+        spec(for: hookType)?.actions.map { $0.rawValue } ?? actions
     }
 
     /// True for hook types that match a coding-agent executable.
     static func isAgentType(_ hookType: String) -> Bool {
-        hookType == "agentAttention" || hookType == "agentExit"
+        spec(for: hookType)?.isAgent ?? false
     }
 
     /// Returns a user-facing problem with `hook`, or nil when it is valid.
     static func validationError(for hook: Hook, themes: [String]) -> String? {
-        guard hookTypes.contains(hook.hookType) else {
+        guard let spec = spec(for: hook.hookType) else {
             return "Unknown event \"\(hook.hookType)\"."
         }
-        let allowed = allowedActions(for: hook.hookType)
-        guard allowed.contains(hook.action) else {
-            let names = allowed.map(actionDisplayName).joined(separator: ", ")
+        guard spec.actions.contains(where: { $0.rawValue == hook.action }) else {
+            let names = spec.actions.map { actionDisplayName($0.rawValue) }.joined(separator: ", ")
             return "Effect must be one of \(names)."
         }
-        if hook.hookType == "agentAttention" && !["breathing", "activate"].contains(hook.action) {
-            return "This event can only use the Breathe with theme or Activate theme effect."
-        }
-        if isAgentType(hook.hookType) {
-            let trigger = hook.trigger.trimmingCharacters(in: .whitespaces)
+        let trigger = hook.trigger.trimmingCharacters(in: .whitespaces)
+        switch spec.triggerRule {
+        case .pattern:
+            // Bundle ID, name, glob, or empty for any event.
+            break
+        case .mustBeEmpty(let message):
+            if !trigger.isEmpty { return message }
+        case .seconds:
+            if !trigger.isEmpty, !(Double(trigger).map { $0 > 0 } ?? false) {
+                return "Enter a positive number of seconds, or leave empty for 300."
+            }
+        case .percent:
+            if !trigger.isEmpty, !(Double(trigger).map { $0 >= 0 && $0 <= 100 } ?? false) {
+                return "Enter a number from 0 to 100, or leave empty to turn this off."
+            }
+        case .agentName:
             if trigger.isEmpty {
                 return "Enter the agent command name."
             }
             if trigger.contains("/") {
                 return "Enter a command name, not a path."
-            }
-        }
-        if hook.hookType == "wake"
-            && !hook.trigger.trimmingCharacters(in: .whitespaces).isEmpty {
-            return "Mac wakes does not use a trigger."
-        }
-        if hook.hookType == "screenLock" || hook.hookType == "screenUnlock" {
-            if !hook.trigger.trimmingCharacters(in: .whitespaces).isEmpty {
-                return "Screen lock and unlock do not use a trigger."
-            }
-        }
-        if hook.hookType == "idleThreshold" {
-            let trigger = hook.trigger.trimmingCharacters(in: .whitespaces)
-            if !trigger.isEmpty {
-                guard let value = Double(trigger), value > 0 else {
-                    return "Enter a positive number of seconds, or leave empty for 300."
-                }
-            }
-        }
-        if hook.hookType == "appFrontmost" {
-            // Any trigger is valid (bundle ID, name, glob, or empty for any app)
-        }
-        if hook.hookType == "musicVolume" {
-            let trigger = hook.trigger.trimmingCharacters(in: .whitespaces)
-            if !trigger.isEmpty {
-                guard let threshold = Double(trigger), threshold >= 0, threshold <= 100 else {
-                    return "Enter a number from 0 to 100, or leave empty to turn this off."
-                }
-            }
-        }
-        if hook.hookType == "musicPlayback" {
-            // The public MediaPlayer API does not expose the source app, so a
-            // non-empty trigger would silently never fire.
-            if !hook.trigger.trimmingCharacters(in: .whitespaces).isEmpty {
-                return "Music playback cannot filter by app. Leave the trigger empty."
             }
         }
         if hook.action == "breathing" || hook.action == "activate" {
@@ -300,8 +431,40 @@ enum HookStore {
     /// Per-field lenient decoding keeps the rest of the file usable when one
     /// hook has a wrong-typed field.
     static func load() -> [Hook] {
-        guard let data = try? Data(contentsOf: fileURL) else { return [] }
-        return (try? JSONDecoder().decode([Hook].self, from: data)) ?? []
+        (try? loadForEditing()) ?? []
+    }
+
+    private static let cacheLock = NSLock()
+    private static var hookCache: (modified: Date, hooks: [Hook])?
+
+    /// Same hooks as `load()`, decoded only when hooks.json changed. Callers
+    /// that poll (runtimes, settings rows) use this; the editor keeps `load()`
+    /// so a bad file still reports its decode error there.
+    static func cachedHooks() -> [Hook] {
+        let modified = modificationDate(of: fileURL)
+        cacheLock.lock()
+        if let modified, let entry = hookCache, entry.modified == modified {
+            cacheLock.unlock()
+            return entry.hooks
+        }
+        cacheLock.unlock()
+        let hooks = load()
+        cacheLock.lock()
+        hookCache = modified.map { ($0, hooks) }
+        cacheLock.unlock()
+        return hooks
+    }
+
+    /// Enabled hooks of one type, from the cached list. Shared by both
+    /// runtimes; callers needing a contract deviation (the agent runtime
+    /// strips cooldown) apply it to the returned copies before selecting.
+    static func enabledHooks(ofType hookType: String) -> [Hook] {
+        cachedHooks().filter { $0.enabled && $0.hookType == hookType }
+    }
+
+    /// Modification date, used as the cache key. Nil when the file is absent.
+    private static func modificationDate(of url: URL) -> Date? {
+        (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date
     }
 
     /// Like `load()`, but reports read and decode failures so the editor can
@@ -323,22 +486,6 @@ enum HookStore {
         }
     }
 
-    /// All enabled agent-exit hooks (fire once, transient).
-    static func exitHooks() -> [Hook] {
-        load().filter { $0.enabled && $0.hookType == "agentExit" }
-    }
-
-    /// All enabled agent-attention hooks (fire while an agent runs).
-    static func attentionHooks() -> [Hook] {
-        load().filter { $0.enabled && $0.hookType == "agentAttention" }
-    }
-
-    /// Every trigger basename across enabled agent hooks, used to populate
-    /// the process-table scan.
-    static func monitoredNames() -> [String] {
-        monitoredNames(from: load())
-    }
-
     /// Returns monitored names from a provided hooks array (for testing).
     static func monitoredNames(from hooks: [Hook]) -> [String] {
         hooks
@@ -348,20 +495,67 @@ enum HookStore {
             .uniqueSorted()
     }
 
-    /// Hooks of one event class, used by SystemEventRuntime.
-    static func hooks(ofType type: String) -> [Hook] {
-        load().filter { $0.enabled && $0.hookType == type }
-    }
-
-    /// Hooks of one event class whose trigger matches `name` exactly,
-    /// ignoring case. Agent triggers are executable basenames.
-    static func hooks(ofType type: String, matching name: String) -> [Hook] {
-        hooks(ofType: type).filter { $0.trigger.caseInsensitiveCompare(name) == .orderedSame }
-    }
 }
 
 private extension Sequence where Element == String {
     func uniqueSorted() -> [String] {
         Array(Set(self)).sorted()
+    }
+}
+
+/// Fire bookkeeping the Hooks tab shows next to each hook.
+struct HookDiagnostics {
+    var lastFired: Date?
+    var skipped = 0
+}
+
+/// Cooldown gate and diagnostics shared by the agent and system runtimes.
+struct HookDispatcher {
+    private(set) var diagnostics: [Hook: HookDiagnostics] = [:]
+
+    /// First hook that matches, has finished cooling down, and executes
+    /// successfully. A hook still in its cooldown records a skip and lets
+    /// the next hook take the event; a failed execution records nothing, so
+    /// one busy or broken hook never swallows an event another hook could
+    /// handle. Only a hook whose execute returns true is recorded fired.
+    mutating func select(hooks: [Hook], matching predicate: (Hook) -> Bool,
+                         now: Date = Date(), execute: (Hook) -> Bool) -> Hook? {
+        for hook in hooks where predicate(hook) {
+            guard cooldownElapsed(hook, now: now) else {
+                let skipped = diagnostics[hook]?.skipped ?? 0
+                diagnostics[hook] = HookDiagnostics(lastFired: diagnostics[hook]?.lastFired,
+                                                    skipped: skipped + 1)
+                continue
+            }
+            if execute(hook) {
+                recordFired(hook, now: now)
+                return hook
+            }
+        }
+        return nil
+    }
+
+    mutating func recordFired(_ hook: Hook, now: Date) {
+        diagnostics[hook] = HookDiagnostics(lastFired: now,
+                                            skipped: diagnostics[hook]?.skipped ?? 0)
+    }
+
+    func cooldownElapsed(_ hook: Hook, now: Date) -> Bool {
+        guard let cooldown = hook.cooldown, let last = diagnostics[hook]?.lastFired else {
+            return true
+        }
+        return now.timeIntervalSince(last) >= cooldown
+    }
+
+    /// Merges two runtimes' diagnostics the way the Hooks tab shows them: the
+    /// first non-nil lastFired wins, skips add up.
+    static func mergedDiagnostics(_ a: [Hook: HookDiagnostics],
+                                  _ b: [Hook: HookDiagnostics]) -> [Hook: HookDiagnostics] {
+        var merged = a
+        for (hook, other) in b {
+            merged[hook] = HookDiagnostics(lastFired: merged[hook]?.lastFired ?? other.lastFired,
+                                           skipped: (merged[hook]?.skipped ?? 0) + other.skipped)
+        }
+        return merged
     }
 }

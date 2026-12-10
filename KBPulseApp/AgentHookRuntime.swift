@@ -2,9 +2,11 @@
 //  AgentHookRuntime.swift
 //  KBPulseApp
 //
-//  Polls the process table for monitored coding agents and drives a transient
-//  theme override, leaving the persisted base theme untouched:
-//    agent starts        → switch to an attention hook theme for that agent.
+//  Polls the process table for monitored coding agents and applies their
+//  attention hooks:
+//    agent starts        → "breathing" layers a transient override (the
+//                          persisted base theme is untouched); "activate"
+//                          selects the hook theme itself.
 //    agent exits         → re-evaluate the theme for any remaining agents or
 //                          clear the override, then fire its exit hook.
 //
@@ -21,14 +23,23 @@ final class AgentHookRuntime {
 
     private var timer: Timer?
     private var previousAgents: Set<String> = []
+    /// Set by resetForThemeSelection(): forces one tick re-evaluation even
+    /// when the agent set is unchanged.
+    private var needsReeval = false
     private weak var state: AppState?
-    private var diagnostics: [Hook: HookDiagnostics] = [:]
+    private var dispatcher = HookDispatcher()
+    /// Injected by AppState because it owns the engine; weak because the
+    /// singleton must never keep an engine alive past its owner.
+    weak var engine: Engine?
 
     func start(in state: AppState) {
         self.state = state
+        engine = state.engine
         previousAgents = []
-        diagnostics = [:]
+        needsReeval = false
+        dispatcher = HookDispatcher()
         timer?.invalidate()
+        timer = nil
         timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
             self?.tick()
         }
@@ -41,14 +52,20 @@ final class AgentHookRuntime {
         timer?.invalidate()
         timer = nil
         previousAgents = []
-        diagnostics = [:]
+        needsReeval = false
+        dispatcher = HookDispatcher()
         state?.clearOverride(owner: "agent")
+        state = nil
+        engine = nil
     }
 
-    /// Clears previousAgents so the next tick re-applies the attention hook
-    /// for any still-running agent after a manual theme selection cleared overrides.
+    /// Clears the agent override and forces the next tick to re-evaluate, so
+    /// the attention hook re-applies for any still-running agent after a
+    /// manual theme selection cleared overrides. previousAgents stays put:
+    /// exit hooks for agents that left since the last tick must still fire.
     static func resetForThemeSelection() {
-        shared.previousAgents = []
+        shared.needsReeval = true
+        shared.state?.clearOverride(owner: "agent")
     }
 
     // MARK: - Tick
@@ -57,7 +74,8 @@ final class AgentHookRuntime {
         guard let state else { return }
         guard let agents = AgentMonitor.activeAgents else { return }
         let current = Set(agents)
-        guard current != previousAgents else { return }
+        guard current != previousAgents || needsReeval else { return }
+        needsReeval = false
         let exited = previousAgents.subtracting(current).sorted()
         previousAgents = current
 
@@ -79,13 +97,34 @@ final class AgentHookRuntime {
     private func applyAttentionHook(active: Set<String>) {
         guard let state else { return }
         for name in active.sorted() {
-            guard let hook = HookStore.hooks(ofType: "agentAttention", matching: name)
-                .first(where: {
-                    $0.action == "breathing" && !$0.theme.isEmpty && state.themes.contains($0.theme)
-                }) else { continue }
-            state.applyOverrideTheme(hook.theme, owner: "agent")
-            let d = diagnostics[hook]
-            diagnostics[hook] = HookDiagnostics(lastFired: Date(), skipped: d?.skipped ?? 0)
+            // Both attention effects are supported: breathing layers a
+            // transient override, activate selects the theme (the same
+            // meaning it has for system events). Existence + load live in the
+            // AppState calls: a hook whose theme is gone or fails to load
+            // returns false, is not recorded, and the next candidate gets its
+            // chance. Agent hooks ignore cooldown (the editor strips/hides it
+            // for agent types), so strip it from the copies before select.
+            guard dispatcher.select(
+                hooks: HookStore.enabledHooks(ofType: "agentAttention")
+                    .map { var hook = $0; hook.cooldown = nil; return hook }
+                    .filter {
+                        $0.trigger.caseInsensitiveCompare(name) == .orderedSame
+                    },
+                matching: {
+                    ($0.action == "breathing" || $0.action == "activate") && !$0.theme.isEmpty
+                },
+                execute: { hook in
+                    switch hook.action {
+                    case "breathing":
+                        return state.applyOverrideTheme(hook.theme, owner: "agent")
+                    case "activate":
+                        return state.selectTheme(hook.theme)
+                    default:
+                        return false
+                    }
+                }) != nil else {
+                continue
+            }
             return
         }
         state.clearOverride(owner: "agent")
@@ -94,15 +133,34 @@ final class AgentHookRuntime {
     // MARK: - Exit (agent gone)
 
     private func fireExitHook(for agent: String) {
-        guard let state,
-              let hook = HookStore.hooks(ofType: "agentExit", matching: agent).first,
-              HookStore.allowedActions(for: "agentExit").contains(hook.action) else { return }
-        state.engine.perform(hook.action)
-        let d = diagnostics[hook]
-        diagnostics[hook] = HookDiagnostics(lastFired: Date(), skipped: d?.skipped ?? 0)
+        let allowed = HookStore.allowedActions(for: "agentExit")
+        // First match wins among eligible hooks: a disallowed or cooling
+        // hook records its skip and lets a later exit hook take the agent.
+        // A nil engine fails execute unrecorded, so a no-effect exit
+        // does not count as fired.
+        // Agent hooks ignore cooldown: stripped before select, as above.
+        _ = dispatcher.select(
+            hooks: HookStore.enabledHooks(ofType: "agentExit")
+                .map { var hook = $0; hook.cooldown = nil; return hook }
+                .filter {
+                    $0.trigger.caseInsensitiveCompare(agent) == .orderedSame
+                },
+            matching: { allowed.contains($0.action) },
+            execute: { [weak self] hook in
+                guard let engine = self?.engine else { return false }
+                return engine.perform(EngineAction(hookAction: hook.action))
+            })
     }
 
     static func diagnostics(for hook: Hook) -> HookDiagnostics? {
-        shared.diagnostics[hook]
+        // Merged through the dispatcher helper, then filtered: a nil/0 entry
+        // carries no information and SettingsView treats it as absent.
+        var stripped = hook
+        stripped.cooldown = nil
+        guard let merged = HookDispatcher.mergedDiagnostics(shared.dispatcher.diagnostics, [:])[stripped],
+              merged.lastFired != nil || merged.skipped > 0 else {
+            return nil
+        }
+        return merged
     }
 }
