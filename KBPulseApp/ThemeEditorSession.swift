@@ -6,36 +6,76 @@
 //  intents. The view renders bindings and asks the session to act.
 //
 
+import Combine
 import Foundation
 
 final class ThemeEditorSession: ObservableObject {
-    let library: ThemeLibrary
+    let catalog: ThemeCatalog
+    var library: ThemeLibrary { catalog.library }
 
-    @Published var theme = Theme()
+    /// Catalog rows, so the view redraws from the one directory scan.
+    var entries: [ThemeCatalog.Entry] { catalog.entries }
+    var themes: [String] { catalog.entries.map(\.name) }
+    @Published var theme = Theme() {
+        didSet { refreshDerived() }
+    }
     @Published private(set) var selection = ""
     @Published private(set) var pendingSelection: String?
-    @Published private(set) var themes: [String] = []
-    @Published private(set) var displayNames: [String: String] = [:]
+    @Published private(set) var validationIssues: [ThemeIssue] = []
+    @Published private(set) var invalidURLFields: [Theme.URLField] = []
     @Published var message: String?
 
-    private var savedSnapshot: Data?
+    /// Issues grouped by their typed path, rebuilt whenever `theme` changes.
+    private(set) var issuesByPath: [ThemeIssue.Path: [ThemeIssue]] = [:]
+    private var fingerprint: Data?
+    private var savedFingerprint: Data?
+    /// Theme file contents captured at load (nil when the file did not
+    /// exist). save refuses to overwrite when the file no longer matches.
+    private var fileSnapshot: Data?
+    private var hasFileSnapshot = false
+    private var catalogObservation: AnyCancellable?
     private let onSaved: (String, String?) -> Void
     private let onFilesChanged: () -> Void
 
-    init(library: ThemeLibrary,
+    init(catalog: ThemeCatalog,
          onSaved: @escaping (String, String?) -> Void = { _, _ in },
          onFilesChanged: @escaping () -> Void = {}) {
-        self.library = library
+        self.catalog = catalog
         self.onSaved = onSaved
         self.onFilesChanged = onFilesChanged
+        // Republish catalog scans: themes is computed from it.
+        catalogObservation = catalog.objectWillChange.sink { [weak self] _ in
+            self?.objectWillChange.send()
+        }
+        refreshDerived()
     }
 
-    var validationIssues: [ThemeIssue] {
-        theme.validate()
+    /// Compatibility constructor for callers that only have a ThemeLibrary.
+    convenience init(library: ThemeLibrary,
+                     onSaved: @escaping (String, String?) -> Void = { _, _ in },
+                     onFilesChanged: @escaping () -> Void = {}) {
+        self.init(catalog: ThemeCatalog(library: library),
+                  onSaved: onSaved,
+                  onFilesChanged: onFilesChanged)
     }
 
     var validationError: String? {
         validationIssues.first?.description
+    }
+
+    /// Issues for a typed path, e.g. `.homepage` or `.animation(id)`.
+    func issues(for path: ThemeIssue.Path) -> [ThemeIssue] {
+        issuesByPath[path] ?? []
+    }
+
+    /// Issues whose path is `.animation(id)`.
+    func issues(forAnimationID id: UUID) -> [ThemeIssue] {
+        issues(for: .animation(id))
+    }
+
+    /// The one URL rule lives on `Theme`; the session only forwards it.
+    func url(for field: Theme.URLField) -> URL? {
+        theme.url(for: field)
     }
 
     /// Registers one undoable structural edit. Text editing keeps its own
@@ -61,7 +101,7 @@ final class ThemeEditorSession: ObservableObject {
     /// selection is never dirty, so clearing the picker cannot prompt.
     var isDirty: Bool {
         guard !selection.isEmpty else { return false }
-        return snapshot(of: theme) != savedSnapshot
+        return fingerprint != savedFingerprint
     }
 
     func activate(initial name: String) {
@@ -75,12 +115,7 @@ final class ThemeEditorSession: ObservableObject {
     }
 
     func refresh() {
-        themes = library.names()
-        displayNames = themes.reduce(into: [:]) { result, name in
-            let theme = try? library.load(name)
-            let display = theme?.name.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            result[name] = display.isEmpty ? name : display
-        }
+        catalog.reload()
     }
 
     func displayName(for name: String) -> String {
@@ -88,11 +123,20 @@ final class ThemeEditorSession: ObservableObject {
             let display = theme.name.trimmingCharacters(in: .whitespacesAndNewlines)
             return display.isEmpty ? name : display
         }
-        return displayNames[name] ?? name
+        return catalog.entries.first { $0.name == name }?.displayName ?? name
+    }
+
+    /// True when the file on disk no longer matches the bytes loaded or saved last.
+    private var fileChangedOnDisk: Bool {
+        guard hasFileSnapshot else { return false }
+        return currentFileContents() != fileSnapshot
     }
 
     func requestSelection(_ name: String) {
-        guard name != selection else { return }
+        // Selecting the open theme normally does nothing. After a stale-file
+        // refusal it is the reopen affordance, so reload from disk; unsaved
+        // edits still go through the discard prompt.
+        guard name != selection || fileChangedOnDisk else { return }
         if isDirty {
             pendingSelection = name
         } else {
@@ -115,11 +159,23 @@ final class ThemeEditorSession: ObservableObject {
             reset()
             return
         }
+        let url = library.url(for: name)
         do {
-            theme = try library.load(name)
+            // Read once, decode from that Data, and snapshot the same Data.
+            // A second read for the snapshot could capture an external edit
+            // made after the decode, letting a later save overwrite it.
+            let data = try Data(contentsOf: url)
+            guard let dictionary = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+                throw NSError(domain: "ThemeStore", code: 1,
+                              userInfo: [NSLocalizedDescriptionKey: "\(url.lastPathComponent) is not a JSON object."])
+            }
+            theme = Theme(dictionary: dictionary)
             selection = name
             pendingSelection = nil
-            savedSnapshot = snapshot(of: theme)
+            fileSnapshot = data
+            hasFileSnapshot = true
+            savedFingerprint = fingerprint
+            message = nil
         } catch {
             reset()
             message = error.localizedDescription
@@ -137,6 +193,13 @@ final class ThemeEditorSession: ObservableObject {
             message = error
             return
         }
+        // Refuse to overwrite an external edit: compare the file with the
+        // bytes captured at load or at the last save.
+        guard hasFileSnapshot, let current = currentFileContents(), current == fileSnapshot else {
+            message = "\(selection).json changed on disk \u{2014} reopen the theme"
+            return
+        }
+        theme.name = requestedName
         do {
             let previousName = selection
             let renamed = requestedName != previousName
@@ -147,7 +210,13 @@ final class ThemeEditorSession: ObservableObject {
             }
             selection = requestedName
             refresh()
-            savedSnapshot = snapshot(of: theme)
+            // Snapshot the bytes just written instead of re-reading the
+            // file: a re-read could capture an external edit made between
+            // the write and the read.
+            fileSnapshot = try? JSONSerialization.data(withJSONObject: theme.dictionary(),
+                                                       options: [.prettyPrinted, .sortedKeys])
+            hasFileSnapshot = fileSnapshot != nil
+            savedFingerprint = fingerprint
             onSaved(selection, renamed ? previousName : nil)
             message = "Saved \"\(selection).json\"."
         } catch {
@@ -156,17 +225,13 @@ final class ThemeEditorSession: ObservableObject {
     }
 
     func create(named rawName: String, template: ThemeTemplate = .fade) {
+        if refuseIfDirty("creating a theme") { return }
         let name = clean(rawName)
         if let error = nameError(for: name) {
             message = error
             return
         }
-        do {
-            try library.write(template.theme(named: name), name: name)
-            reloadAfterChange(selecting: name)
-        } catch {
-            message = error.localizedDescription
-        }
+        writeAndOpen(template.theme(named: name), name: name)
     }
 
     func duplicate(as rawName: String) {
@@ -180,25 +245,19 @@ final class ThemeEditorSession: ObservableObject {
             message = "Fix this theme before duplicating: \(validationError)"
             return
         }
-        var copy = theme
-        copy.name = name
-        do {
-            try library.write(copy, name: name)
-            reloadAfterChange(selecting: name)
-        } catch {
-            message = error.localizedDescription
-        }
-    }
-
-    func deleteSelected() {
-        guard !selection.isEmpty else { return }
-        deleteTheme(named: selection)
+        // writeAndOpen freshens animation ids; the struct copy carries `reactive`.
+        writeAndOpen(theme, name: name)
     }
 
     func deleteTheme(named name: String, undoManager: UndoManager? = nil) {
-        let deleted: Theme
+        let wasSelected = selection == name
+        // Trash by file name alone: a corrupt file must stay deletable.
+        // Snapshot raw bytes (best effort) before trashing so undo can
+        // restore even a file that does not decode; the decoded theme
+        // is only a fallback when the raw bytes could not be read.
+        let snapshot = try? Data(contentsOf: library.url(for: name))
+        let decoded = try? library.load(name)
         do {
-            deleted = try library.load(name)
             try library.trash(name)
         } catch {
             message = "Could not delete \"\(name).json\": \(error.localizedDescription)"
@@ -207,7 +266,15 @@ final class ThemeEditorSession: ObservableObject {
         undoManager?.registerUndo(withTarget: self) { target in
             if !target.library.exists(name) {
                 do {
-                    try target.library.write(deleted, name: name)
+                    if let snapshot {
+                        try FileManager.default.createDirectory(at: target.library.root, withIntermediateDirectories: true)
+                        try snapshot.write(to: target.library.url(for: name), options: .atomic)
+                    } else if let decoded {
+                        try target.library.write(decoded, name: name)
+                    } else {
+                        target.message = "Could not restore \"\(name).json\": no saved copy available."
+                        return
+                    }
                 } catch {
                     target.message = "Could not restore \"\(name).json\": \(error.localizedDescription)"
                     return
@@ -215,7 +282,9 @@ final class ThemeEditorSession: ObservableObject {
             }
             target.onFilesChanged()
             target.refresh()
-            target.load(name)
+            if wasSelected, !target.isDirty {
+                target.load(name)
+            }
             undoManager?.registerUndo(withTarget: target) { target in
                 target.deleteTheme(named: name, undoManager: undoManager)
             }
@@ -230,23 +299,31 @@ final class ThemeEditorSession: ObservableObject {
     }
 
     func duplicateTheme(named name: String) {
-        guard !isDirty else {
-            message = "Save or discard changes before duplicating another theme."
-            return
-        }
+        if refuseIfDirty("duplicating another theme") { return }
         do {
-            var copy = try library.load(name)
-            let newName = uniqueCopyName(for: displayName(for: name))
-            copy.name = newName
-            try library.write(copy, name: newName)
-            reloadAfterChange(selecting: newName)
+            let copy = try library.load(name)
+            // Fresh catalog so the copy name and collision check see current files.
+            refresh()
+            let generated = uniqueCopyName(for: displayName(for: name))
+            guard let newName = safeCopyName(generated: generated, fallbackStem: name) else {
+                message = "Could not generate a unique copy name for \"\(name)\". Delete some copies and try again."
+                return
+            }
+            // Recheck immediately before writing so a theme created
+            // outside the editor since the name was picked is not overwritten.
+            catalog.reload()
+            if let error = localNameError(for: newName) {
+                message = error
+                return
+            }
+            writeAndOpen(copy, name: newName)
         } catch {
             message = error.localizedDescription
         }
     }
 
     private func uniqueCopyName(for base: String) -> String {
-        let existing = Set(library.names().map { $0.lowercased() })
+        let existing = Set(themes.map { $0.lowercased() })
         var candidate = "\(base) Copy"
         var number = 2
         while existing.contains(candidate.lowercased()) {
@@ -256,25 +333,62 @@ final class ThemeEditorSession: ObservableObject {
         return candidate
     }
 
-    func installBundled(_ bundled: BundledTheme) {
-        if isDirty {
-            message = "Save or discard your current edits before adding a bundled theme."
-            return
+    /// A generated copy name comes from the in-file `Name`, which an
+    /// imported theme controls. Validate it like any other name; on
+    /// error fall back to the file stem plus " Copy", counter-suffixed
+    /// until valid and unique. The stem is sanitized first (separators
+    /// and leading dots removed, truncated to fit) so the fallback loop
+    /// can only fail on collision. Returns nil when both stems exhaust
+    /// their counters, so the caller aborts instead of overwriting
+    /// an existing theme.
+    private func safeCopyName(generated: String, fallbackStem: String) -> String? {
+        // Reload once up front; the loop below validates against this
+        // snapshot via localNameError, never reloading per iteration.
+        catalog.reload()
+        if localNameError(for: generated) == nil {
+            return clean(generated)
         }
+        var stem = ""
+        for character in clean(fallbackStem) where character != "/" && character != ":" && character != "\\" {
+            stem.append(character)
+        }
+        while stem.hasPrefix(".") { stem.removeFirst() }
+        if stem.isEmpty { stem = "Theme" }
+        // Length-aware candidates: truncate stem so stem + suffix fits the
+        // 100-char limit for the current counter. Cap at 1000 tries per stem,
+        // then fall back to a "Copy" stem (also capped) so this terminates.
+        for baseStem in [stem, "Copy"] {
+            var candidate = Self.copyCandidate(stem: baseStem, suffix: " Copy")
+            if localNameError(for: candidate) == nil {
+                return candidate
+            }
+            for number in 2...1000 {
+                candidate = Self.copyCandidate(stem: baseStem, suffix: " Copy \(number)")
+                if localNameError(for: candidate) == nil {
+                    return candidate
+                }
+            }
+        }
+        return nil
+    }
+
+    private static func copyCandidate(stem: String, suffix: String) -> String {
+        let budget = max(0, 100 - suffix.count)
+        return String(stem.prefix(budget)) + suffix
+    }
+
+    func installBundled(_ bundled: BundledTheme) {
+        if refuseIfDirty("adding a bundled theme") { return }
         let name = clean(bundled.theme.name)
         if let error = nameError(for: name) {
             message = error
             return
         }
-        do {
-            try library.write(bundled.theme, name: name)
-            reloadAfterChange(selecting: name)
-        } catch {
-            message = error.localizedDescription
-        }
+        writeAndOpen(bundled.theme, name: name)
     }
 
     func importTheme(from source: URL) {
+        if refuseIfDirty("importing a theme") { return }
         let name = clean(source.deletingPathExtension().lastPathComponent)
         if let error = nameError(for: name) {
             message = error + " Rename the source file and try again."
@@ -288,10 +402,13 @@ final class ThemeEditorSession: ObservableObject {
                 message = "That file is not a valid theme:\n\(details)"
                 return
             }
-            try library.importTheme(from: source, name: name)
-            reloadAfterChange(selecting: name)
         } catch {
             message = error.localizedDescription
+            return
+        }
+        // File copy, not a re-serialize, so the imported bytes stay identical.
+        commitNewTheme(name: name) {
+            try library.importTheme(from: source, name: name)
         }
     }
 
@@ -311,6 +428,14 @@ final class ThemeEditorSession: ObservableObject {
     /// Validates a prospective file name. APFS is case-insensitive by
     /// default, so collisions are checked the same way.
     func nameError(for rawName: String, excluding current: String? = nil) -> String? {
+        // Rescan so a file added outside the editor cannot be overwritten.
+        catalog.reload()
+        return localNameError(for: rawName, excluding: current)
+    }
+
+    /// Same checks as `nameError`, against the current catalog snapshot
+    /// without reloading. Callers that loop must reload once before.
+    private func localNameError(for rawName: String, excluding current: String? = nil) -> String? {
         let name = clean(rawName)
         if name.isEmpty { return "Enter a theme name." }
         if name.count > 100 { return "Theme names must be 100 characters or fewer." }
@@ -321,11 +446,40 @@ final class ThemeEditorSession: ObservableObject {
         if name.caseInsensitiveCompare("hooks") == .orderedSame {
             return "\"hooks\" is reserved for hooks.json."
         }
-        let otherNames = library.names().filter { $0 != current }
+        let otherNames = themes.filter { $0 != current }
         if otherNames.contains(where: { $0.caseInsensitiveCompare(name) == .orderedSame }) {
             return "A theme named \"\(name)\" already exists."
         }
         return nil
+    }
+
+    /// One refusal for every flow that replaces the open document: unsaved
+    /// edits must be saved or discarded first. Returns true when the caller
+    /// must stop.
+    private func refuseIfDirty(_ action: String) -> Bool {
+        guard isDirty else { return false }
+        message = "Save or discard changes before \(action)."
+        return true
+    }
+
+    private func writeAndOpen(_ theme: Theme, name: String) {
+        var copy = theme
+        copy.name = name
+        // Fresh ids for every typed write; .duplicated() keeps haptic/repeatCount/jitter.
+        copy.animations = copy.animations.map { $0.duplicated() }
+        commitNewTheme(name: name) {
+            try library.write(copy, name: name)
+        }
+    }
+
+    /// The shared tail of every add-a-theme flow: write, notify, open.
+    private func commitNewTheme(name: String, write: () throws -> Void) {
+        do {
+            try write()
+            reloadAfterChange(selecting: name)
+        } catch {
+            message = error.localizedDescription
+        }
     }
 
     private func reloadAfterChange(selecting name: String) {
@@ -338,15 +492,29 @@ final class ThemeEditorSession: ObservableObject {
         theme = Theme()
         selection = ""
         pendingSelection = nil
-        savedSnapshot = nil
+        savedFingerprint = nil
+        fileSnapshot = nil
+        hasFileSnapshot = false
+    }
+
+    /// Outer nil: read failed. Inner nil: file does not exist.
+    private func currentFileContents() -> Data?? {
+        let url = library.url(for: selection)
+        guard FileManager.default.fileExists(atPath: url.path) else { return .some(nil) }
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        return .some(data)
     }
 
     private func clean(_ name: String) -> String {
         name.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    private func snapshot(of theme: Theme) -> Data? {
-        try? JSONSerialization.data(withJSONObject: theme.dictionary(),
-                                    options: [.sortedKeys])
+    private func refreshDerived() {
+        let issues = theme.validate()
+        issuesByPath = Dictionary(grouping: issues, by: \.path)
+        validationIssues = issues
+        invalidURLFields = theme.invalidURLFields
+        fingerprint = (try? JSONSerialization.data(withJSONObject: theme.dictionary(),
+                                                  options: [.sortedKeys]))
     }
 }
