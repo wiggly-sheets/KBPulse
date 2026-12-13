@@ -232,15 +232,6 @@ struct ThemesTab: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             Form {
-                Section {
-                    Picker("Section", selection: $detailSection) {
-                        ForEach(DetailSection.allCases) { section in
-                            Text(section.rawValue).tag(section)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                }
                 switch detailSection {
                 case .info:
                     Section {
@@ -358,7 +349,7 @@ struct ThemesTab: View {
                         Text("Preview plays the current editor contents, including unsaved edits, then returns to the active theme. Animation themes play their full timeline; reactive themes play for 10 seconds.")
                     }
                 case .reactions:
-                    Section("Typing Reactions") {
+                    Section {
                         Toggle("Typing reactions", isOn: Binding(
                             get: { session.theme.reactive != nil },
                             set: { enabled in
@@ -399,10 +390,6 @@ struct ThemesTab: View {
                             }
                             Toggle("Blend with animation loop", isOn: Binding(get: { session.theme.reactive?.blend ?? false }, set: { session.theme.reactive?.blend = $0 }))
                             MillisecondSlider(label: "Idle dim after", value: Binding(get: { session.theme.reactive?.idleDim ?? 0 }, set: { session.theme.reactive?.idleDim = $0 }))
-                            Text("Idle dim: 0 keeps the resting brightness. Above 0 fades to off after that much inactivity.")
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
                             ReactionCurveView(reactive: Binding(
                                 get: { session.theme.reactive ?? ReactiveMode() },
                                 set: { session.theme.reactive = $0 }
@@ -410,19 +397,18 @@ struct ThemesTab: View {
                             ForEach(session.issues(for: .reactive), id: \.description) { issue in
                                 InlineIssue(issue: issue)
                             }
-                            Text("While enabled, this theme reacts to keystrokes instead of running its animation loop.")
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    } header: {
+                        Text("Typing Reactions")
+                    } footer: {
+                        if session.theme.reactive != nil {
+                            Text("While enabled, this theme reacts to keystrokes instead of running its animation loop. Idle dim: 0 keeps the resting brightness; above 0 fades to off after that much inactivity.")
                         } else {
                             Text("Reacts to keystrokes instead of running the animation loop. Turning this off keeps the stored settings in the file; re-enabling restores them.")
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
                         }
                     }
                     if session.theme.reactive != nil {
-                        Section("Accessibility permission") {
+                        Section {
                             HStack {
                                 Text("Keystroke access")
                                 Spacer()
@@ -436,10 +422,12 @@ struct ThemesTab: View {
                             }
                             if !state.isAccessibilityGranted {
                                 Button("Enable typing reactions") { state.openAccessibilitySettings() }
+                            }
+                        } header: {
+                            Text("Accessibility permission")
+                        } footer: {
+                            if !state.isAccessibilityGranted {
                                 Text("Typing-reactive themes need Accessibility permission to observe keystrokes. Without it they rest at zero brightness.")
-                                    .font(.footnote)
-                                    .foregroundStyle(.secondary)
-                                    .fixedSize(horizontal: false, vertical: true)
                             }
                         }
                     }
@@ -452,7 +440,8 @@ struct ThemesTab: View {
 
     private var detailHeader: some View {
         let displayName = session.displayName(for: session.selection)
-        return HStack(spacing: 10) {
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 1) {
                 Text(displayName)
                     .font(.headline)
@@ -500,6 +489,14 @@ struct ThemesTab: View {
                 .disabled(!session.isDirty)
                 .keyboardShortcut("s", modifiers: .command)
                 .buttonStyle(.borderedProminent)
+            }
+            Picker("Section", selection: $detailSection) {
+                ForEach(DetailSection.allCases) { section in
+                    Text(section.rawValue).tag(section)
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
