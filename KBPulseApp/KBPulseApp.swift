@@ -11,6 +11,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         false
     }
+
+    // With both icons hidden there is no menu to reopen Settings from, so a
+    // fresh launch (or clicking the app in Finder while it runs) presents
+    // Settings directly instead of stranding an invisible app.
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        if UserDefaults.standard.string(forKey: "iconDisplayMode") == "none" {
+            showSettings()
+        }
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if UserDefaults.standard.string(forKey: "iconDisplayMode") == "none" {
+            showSettings()
+        }
+        return true
+    }
+
+    private func showSettings() {
+        DispatchQueue.main.async {
+            NSApp.activate(ignoringOtherApps: true)
+            NSApp.sendAction(Selector("showSettingsWindow:"), to: nil, from: nil)
+        }
+    }
 }
 
 @main

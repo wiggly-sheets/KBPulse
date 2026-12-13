@@ -11,6 +11,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @ObservedObject var state: AppState
+    @State private var showNeitherConfirmation = false
 
     var body: some View {
         TabView {
@@ -68,18 +69,32 @@ struct SettingsView: View {
             }
             CLIView(state: state)
             Section {
-                Picker("Show icon in", selection: $state.iconDisplayMode) {
+                Picker("Show icon in", selection: Binding(
+                    get: { state.iconDisplayMode },
+                    set: { newMode in
+                        if newMode == .none {
+                            showNeitherConfirmation = true
+                        } else {
+                            state.iconDisplayMode = newMode
+                        }
+                    })) {
                     ForEach(AppState.IconDisplayMode.allCases) {
                         Text($0.description).tag($0)
                     }
                 }
                 .pickerStyle(.menu)
+                .alert("Hide both icons?", isPresented: $showNeitherConfirmation) {
+                    Button("Hide Both Icons") { state.iconDisplayMode = .none }
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    Text("KBPulse will have no Dock or menu bar icon. Relaunch KBPulse from Finder and Settings opens automatically.")
+                }
             } header: {
                 Text("Display")
             } footer: {
                 Text("Choose how KBPulse appears. Changes take effect immediately.")
                 if state.iconDisplayMode == .none {
-                    Label("“Neither” hides both icons. Relaunch KBPulse to reach Settings again.",
+                    Label("“Neither” hides both icons. Relaunch KBPulse and Settings opens automatically.",
                           systemImage: "exclamationmark.triangle.fill")
                         .foregroundStyle(.orange)
                 }
