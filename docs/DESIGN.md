@@ -30,7 +30,7 @@ Three tabs in one Settings window:
 - Command-, — Settings, from the app menu and the menu bar menu.
 - Command-S — Save theme, in the Themes detail header.
 - Command-Z / Command-Shift-Z — undo and redo theme structural edits
-  (add, duplicate, delete, and move animations; delete theme).
+  (add, duplicate, delete, and move animations; delete theme; delete hook).
 - Return — the default action in sheets (Save in the hook editor).
 - Escape — Cancel in sheets and alerts.
 - Command-Q — Quit KBPulse, from the menu bar menu.
@@ -48,11 +48,14 @@ Three tabs in one Settings window:
 
 ## Rules applied
 
+- Requires macOS 15 or later.
 - System controls in grouped forms; no glass on content. Cards, curves,
-  and agent chips use a quiet material fill. The only prominent button
-  style is the one completing action (Save theme, Add Hook, Install).
+  and agent chips use a quiet translucent fill. The only prominent button
+  style is the one completing action (Save theme, Add Hook, Install,
+  Save hook).
 - Windows open with nothing focused, except the New Theme sheet, whose
-  only job is typing a name.
+  only job is typing a name, and alert text fields, which must focus to
+  type.
 - Settings pages size to their content up to a maximum height, then
   scroll. The Themes editor fills the window because it is a
   master-detail pane, not a settings page.

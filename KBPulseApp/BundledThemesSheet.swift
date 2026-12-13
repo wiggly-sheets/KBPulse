@@ -41,6 +41,7 @@ struct BundledThemesSheet: View {
             .listStyle(.inset)
         }
         .frame(minWidth: 560, idealWidth: 620, maxWidth: 720, minHeight: 360, idealHeight: 540)
+        .noInitialFocus()
     }
 
     private func row(_ bundled: BundledTheme) -> some View {

@@ -81,7 +81,7 @@ Themes are plain JSON files, so one can be written by hand, edited in the app, e
 
 ## Compatibility
 
-KBPulse needs a MacBook with a backlit keyboard and a macOS version that ships `CoreBrightness.framework`. The framework exists in macOS 10.13 and later, and probably earlier.
+KBPulse needs a MacBook with a backlit keyboard running macOS 15 or later. (The private `CoreBrightness.framework` it drives exists since macOS 10.13.)
 
 The app is tested on a 2020 M1 MacBook Pro 13" with a Touch Bar. `CoreBrightness` is a high-level framework, so it is expected to work on every backlit MacBook regardless of hardware.
 
