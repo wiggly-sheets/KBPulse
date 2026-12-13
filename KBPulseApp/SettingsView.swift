@@ -84,6 +84,40 @@ struct SettingsView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
+            Section("LED Effects") {
+                HStack {
+                    Label("Caps Lock LED", systemImage: "light.max")
+                    Spacer()
+                    Button("Blink") { state.blinkCapsLock() }
+                        .disabled(state.capsBlinkInFlight)
+                }
+                if !state.magSafeSupportResolved {
+                    Text("Checking MagSafe LED…")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                } else if state.magSafeSupported {
+                    Picker("MagSafe LED", selection: state.magSafeBinding) {
+                        ForEach(MagSafeLEDMode.allCases) {
+                            Text($0.displayName).tag($0)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    Text("Color changes need root: the app runs unprivileged, so use sudo kbpulse magsafe <mode>.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    Text("No controllable MagSafe LED on this Mac.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                if let ledStatus = state.ledStatus {
+                    Text(ledStatus)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
             Section("Accessibility & Runtime") {
                 HStack {
                     Label("Accessibility (key events)", systemImage: "accessibility")

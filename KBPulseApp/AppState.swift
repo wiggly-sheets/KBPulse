@@ -77,6 +77,17 @@ final class AppState: ObservableObject {
     @Published private(set) var themeLoadError: String?
     /// Non-nil when the last login-item change failed.
     @Published private(set) var loginItemError: String?
+    /// Last LED effect result, shown in Settings.
+    @Published private(set) var ledStatus: String?
+    @Published private(set) var capsBlinkInFlight = false
+    @Published private(set) var magSafeSupported = false
+    @Published private(set) var magSafeSupportResolved = false
+    @Published private(set) var magSafeMode: MagSafeLEDMode = .system
+    /// Bumped by every MagSafe pick only, so a stale pick completion
+    /// and the launch publish never overwrite a newer pick. Hook blinks
+    /// deliberately do not bump it: they must not invalidate a pending
+    /// pick completion or the launch snapshot.
+    private var magSafeGeneration = 0
 
     let engine = Engine()
 
@@ -128,6 +139,7 @@ final class AppState: ObservableObject {
         NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: nil) { [weak self] _ in
             self?.stopPreview()
             self?.engine.stop()
+            LEDService.shared.restoreAll()
             KBPPulseManager.restoreBacklightSettings()
         }
         DistributedNotificationCenter.default().addObserver(
@@ -148,6 +160,79 @@ final class AppState: ObservableObject {
         let storedIntensity = defaults.object(forKey: "hapticsIntensity") as? Double ?? 1.0
         hapticsIntensity = storedIntensity.isFinite ? storedIntensity.clamped01 : 1.0
         iconDisplayMode = IconDisplayMode(rawValue: defaults.string(forKey: "iconDisplayMode") ?? "menu") ?? .menuBarOnly
+        // SMC exchange off the main thread; publish when it lands. A
+        // crash or force-quit mid-blink can leave the LED hardware-
+        // blinking with no process to restore it; clear that on launch,
+        // like restoreOrphanedSettings does for the backlight. When the
+        // clear does not stick (SMC writes need root), keep the blink
+        // mode visible with a status instead of claiming System.
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            let magSafe = MagSafeLED()
+            var supported = true
+            var mode = MagSafeLEDMode.system
+            var status: String?
+            var needsClear = false
+            switch magSafe.supportState() {
+            case .supported:
+                if let raw = magSafe.currentRawValue() {
+                    let isBlink = MagSafeLED.blinkRawValues.contains(raw)
+                    if let known = MagSafeLEDMode(rawValue: raw) {
+                        mode = known
+                    } else if isBlink {
+                        // Blink-then-off codes have no mode case.
+                        mode = .slowBlink
+                    } else {
+                        status = "MagSafe LED reports an unknown state at launch. Pick a mode to retry."
+                    }
+                    needsClear = isBlink
+                } else {
+                    // Present but unreadable right now; picking a mode
+                    // rechecks and reports. Never claim System state.
+                    status = "MagSafe LED could not be read at launch. Pick a mode to retry."
+                }
+            case .unsupported:
+                supported = false
+            case .unknown:
+                // Transient SMC failure: keep the picker (a pick
+                // rechecks it) and say the state is unknown, instead
+                // of collapsing to "no LED" until relaunch.
+                status = "MagSafe LED state unknown at launch (SMC did not answer). Pick a mode to retry."
+            }
+            let publish: (MagSafeSetResult?) -> Void = { clearResult in
+                DispatchQueue.main.async { [weak self] in
+                    guard let self else { return }
+                    self.magSafeSupportResolved = true
+                    if self.magSafeGeneration != 0 {
+                        // A pick landed first; its state wins.
+                        self.magSafeSupported = supported
+                        return
+                    }
+                    if clearResult == .applied { mode = .system }
+                    if clearResult == .unsupported { supported = false }
+                    let clearNotStuck: Bool
+                    if case .notStuck = clearResult { clearNotStuck = true } else { clearNotStuck = false }
+                    if (clearNotStuck || clearResult == .unreadable), status == nil {
+                        status = "MagSafe LED is blinking (left over from an earlier session) — Run: sudo kbpulse magsafe system"
+                    }
+                    self.magSafeSupported = supported
+                    self.magSafeMode = mode
+                    if let status {
+                        self.ledStatus = status
+                    } else if self.ledStatus == "MagSafe state not known yet. Try again in a moment." {
+                        // A hook failed during the launch probe; its
+                        // placeholder is stale now support resolved.
+                        self.ledStatus = nil
+                    }
+                }
+            }
+            if needsClear {
+                // Through LEDService so the clear serializes with picks
+                // and hook blinks on the MagSafe queue.
+                LEDService.shared.setMagSafe(.system) { publish($0) }
+            } else {
+                publish(nil)
+            }
+        }
         catalogObservation = themeCatalog.objectWillChange.sink { [weak self] _ in
             self?.objectWillChange.send()
         }
@@ -401,6 +486,88 @@ final class AppState: ObservableObject {
             engine.flash()
         default:
             break
+        }
+    }
+
+    // MARK: - LED effects
+
+    var magSafeBinding: Binding<MagSafeLEDMode> {
+        Binding(get: { self.magSafeMode }, set: { self.setMagSafeMode($0) })
+    }
+
+    func blinkCapsLock() {
+        guard !capsBlinkInFlight else { return }
+        capsBlinkInFlight = true
+        LEDService.shared.blinkCapsLock { [weak self] ok in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.capsBlinkInFlight = false
+                self.ledStatus = ok ? "Caps Lock LED blinked." : "Caps Lock LED blink failed (no built-in LED found, or the write was denied — Input Monitoring permission may be required)."
+            }
+        }
+    }
+
+    func setMagSafeMode(_ mode: MagSafeLEDMode) {
+        magSafeGeneration += 1
+        let generation = magSafeGeneration
+        let previous = magSafeMode
+        magSafeMode = mode
+        LEDService.shared.setMagSafe(mode) { [weak self] result in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                // A newer pick superseded this one; its completion owns the UI.
+                guard generation == self.magSafeGeneration else { return }
+                switch result {
+                case .applied:
+                    // For .system the read-back reports the actual
+                    // color, not the requested mode; keep the picker
+                    // on System instead of snapping it to whatever
+                    // color the LED already showed.
+                    self.ledStatus = mode == .system
+                        ? "MagSafe LED: System requested (write acknowledged)."
+                        : "MagSafe LED: \(mode.displayName)."
+                case .unsupported:
+                    self.magSafeMode = previous
+                    self.ledStatus = "No controllable MagSafe LED on this Mac."
+                case .notStuck:
+                    self.magSafeMode = previous
+                    self.ledStatus = "MagSafe did not change — SMC writes need root. Run: sudo kbpulse magsafe \(mode.cliName)"
+                case .unreadable:
+                    self.magSafeMode = previous
+                    self.ledStatus = "MagSafe LED could not be read (SMC unavailable). Try again."
+                }
+            }
+        }
+    }
+
+    /// Hook funnel for LED actions. Returns true when delivered to
+    /// LEDService; actions run async, so true does not mean the hardware
+    /// write verified. The outcome lands in ledStatus on completion.
+    @discardableResult
+    func performLEDHookAction(_ action: String) -> Bool {
+        switch action {
+        case "capsBlink":
+            guard !capsBlinkInFlight else { return false }
+            blinkCapsLock()
+            return true
+        case "magsafeBlink":
+            LEDService.shared.blinkMagSafe { [weak self] ok in
+                DispatchQueue.main.async {
+                    guard let self else { return }
+                    if ok {
+                        self.ledStatus = "MagSafe LED blinking (slow)."
+                    } else if !self.magSafeSupportResolved {
+                        self.ledStatus = "MagSafe state not known yet. Try again in a moment."
+                    } else if self.magSafeSupported {
+                        self.ledStatus = "MagSafe blink did not apply — SMC writes need root. Run: sudo kbpulse magsafe slow-blink"
+                    } else {
+                        self.ledStatus = "No controllable MagSafe LED on this Mac."
+                    }
+                }
+            }
+            return true
+        default:
+            return false
         }
     }
 
