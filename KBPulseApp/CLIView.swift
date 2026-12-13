@@ -10,7 +10,7 @@ import SwiftUI
 
 struct CLIView: View {
     @ObservedObject var state: AppState
-    @State private var cliInstallMessage: String?
+    @State private var cliInstallResult: CLIInstallResult?
 
     var body: some View {
         Section {
@@ -31,19 +31,24 @@ struct CLIView: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if let msg = cliInstallMessage {
-                if msg.contains("Refused") {
+            if let result = cliInstallResult, let msg = result.message {
+                if result.isSuccess {
+                    Label(msg, systemImage: "checkmark.circle.fill")
+                        .font(.footnote)
+                        .foregroundStyle(.green)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else if case .protectedFile = result {
                     Label(msg, systemImage: "exclamationmark.triangle.fill")
                         .font(.footnote)
                         .foregroundStyle(.orange)
                         .fixedSize(horizontal: false, vertical: true)
                 } else {
-                    Label(msg, systemImage: "checkmark.circle.fill")
+                    Label(msg, systemImage: "exclamationmark.triangle.fill")
                         .font(.footnote)
-                        .foregroundStyle(.green)
+                        .foregroundStyle(.red)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                if msg.contains("already installed") || msg.contains("Installed") {
+                if result.isSuccess {
                     Button("Refresh PATH") {
                         state.refreshCLIStatus()
                     }
@@ -51,9 +56,8 @@ struct CLIView: View {
                 }
             }
             Button(state.cliInstalledPath == nil ? "Install kbpulse to ~/.local/bin" : "Reinstall") {
-                let result = CLISymlinkManager.installWithStatus()
-                cliInstallMessage = result.message
-                if result.isSuccess {
+                cliInstallResult = CLISymlinkManager.installWithStatus()
+                if cliInstallResult?.isSuccess == true {
                     state.refreshCLIStatus()
                 }
             }
