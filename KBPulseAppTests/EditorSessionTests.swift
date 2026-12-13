@@ -387,4 +387,37 @@ final class HooksEditorSessionTests: XCTestCase {
         undoManager.redo()
         XCTAssertEqual(session.hooks, [dup, other])
     }
+
+    func testRedoAfterRestoredHookEditedDeletesSlot() throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("KBPulseHooksSessionTests-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        HookStore.hooksFileURLOverride = dir.appendingPathComponent("hooks.json")
+        defer {
+            HookStore.hooksFileURLOverride = nil
+            _ = HookStore.cachedHooks()
+            try? FileManager.default.removeItem(at: dir)
+        }
+
+        let first = Hook(hookType: "wake", trigger: "", action: "flash", theme: "",
+                         enabled: true)
+        let other = Hook(hookType: "wake", trigger: "", action: "pulse", theme: "",
+                         enabled: true)
+        try HookStore.save([first, other])
+
+        let session = HooksEditorSession()
+        session.load()
+        let undoManager = UndoManager()
+        session.edit(0)
+        XCTAssertNil(session.deleteDraft(undoManager: undoManager))
+        XCTAssertEqual(session.hooks, [other])
+
+        undoManager.undo()
+        XCTAssertEqual(session.hooks, [first, other])
+
+        // Edit the restored hook's value; redo must still delete its slot.
+        session.enabledBinding(0).wrappedValue = false
+        undoManager.redo()
+        XCTAssertEqual(session.hooks, [other])
+    }
 }

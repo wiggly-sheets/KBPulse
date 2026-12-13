@@ -137,11 +137,11 @@ final class HooksEditorSession: ObservableObject {
 
     // MARK: - Actions
 
-    func load() {
+    func load(preserveError: Bool = false) {
         let url = HookStore.fileURL
         guard FileManager.default.fileExists(atPath: url.path) else {
             hooks = []
-            error = nil
+            if !preserveError { error = nil }
             loadFailed = false
             fileSnapshot = nil
             hasFileSnapshot = true
@@ -169,7 +169,7 @@ final class HooksEditorSession: ObservableObject {
             hasFileSnapshot = false
             return
         }
-        error = nil
+        if !preserveError { error = nil }
         loadFailed = false
         fileSnapshot = data
         hasFileSnapshot = true
@@ -276,6 +276,13 @@ final class HooksEditorSession: ObservableObject {
         undoManager.setActionName("Delete Hook")
     }
 
+    /// Order-stable slot identity: type and trigger survive value edits
+    /// (toggle, cooldown, theme) but break on add, remove, or move, so a
+    /// redo never deletes a hook that merely reused the restored slot.
+    private func identityFingerprint(_ list: [Hook]) -> [String] {
+        list.map { "\($0.hookType)\u{1F}\($0.trigger)" }
+    }
+
     private func restoreHook(_ hook: Hook, at index: Int, undoManager: UndoManager?) {
         // Insert unconditionally: an identical twin already in the list must
         // not swallow this undo (the delete being undone removed a copy).
@@ -294,20 +301,21 @@ final class HooksEditorSession: ObservableObject {
         }
         guard let undoManager else { return }
         undoManager.registerUndo(withTarget: self) { target in
-            target.deleteHookValue(hook, at: insertedIndex, undoManager: undoManager)
+            target.deleteHookValue(hook, at: insertedIndex, fingerprint: target.identityFingerprint(updated), undoManager: undoManager)
         }
         undoManager.setActionName("Delete Hook")
     }
 
-    private func deleteHookValue(_ hook: Hook, at index: Int, undoManager: UndoManager?) {
+    private func deleteHookValue(_ hook: Hook, at index: Int, fingerprint: [String], undoManager: UndoManager?) {
         let removeIndex: Int
         if hooks.indices.contains(index), hooks[index] == hook {
             removeIndex = index
         } else if let found = hooks.firstIndex(of: hook) {
             removeIndex = found
-        } else if hooks.indices.contains(index) {
-            // The restored hook was edited after undo; its slot is still its
-            // identity, so redo removes whatever now sits there.
+        } else if hooks.indices.contains(index), identityFingerprint(hooks) == fingerprint {
+            // The restored hook was edited after undo (same type and
+            // trigger, same list shape): its slot is still its identity,
+            // so redo removes whatever now sits there.
             removeIndex = index
         } else {
             error = "The hook list changed since the delete. Reload Hooks to check the current list."

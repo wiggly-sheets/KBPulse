@@ -116,7 +116,7 @@ struct HooksTab: View {
         .fitsContent()
         .onAppear {
             state.refreshThemes()
-            session.load()
+            session.load(preserveError: true)
         }
         .sheet(isPresented: Binding(
             get: { session.target.isPresented },
