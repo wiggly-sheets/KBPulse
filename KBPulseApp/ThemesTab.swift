@@ -48,7 +48,7 @@ struct ThemesTab: View {
             detail
                 .frame(minWidth: 520, maxWidth: .infinity, maxHeight: .infinity)
         }
-        .frame(minWidth: 760, minHeight: 520)
+        .frame(minWidth: 760, idealWidth: 940, maxWidth: .infinity, minHeight: 520, idealHeight: 640, maxHeight: .infinity)
         .onAppear {
             state.refreshThemes()
             session.activate(initial: state.selectedTheme)
@@ -305,6 +305,7 @@ struct ThemesTab: View {
                     }
                     Section {
                         Toggle("Haptics for this theme", isOn: $session.theme.haptics)
+                        .controlSize(.mini)
                     } header: {
                         Text("Haptics")
                     } footer: {
@@ -329,7 +330,7 @@ struct ThemesTab: View {
                             }
                         }
                         if case .failed(let message) = preview.state {
-                            Text(message)
+                            Label(message, systemImage: "exclamationmark.triangle.fill")
                                 .font(.footnote)
                                 .foregroundStyle(.red)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -389,6 +390,7 @@ struct ThemesTab: View {
                                 UnitSlider(label: "Navigation", value: Binding(get: { session.theme.reactive?.navigationBump ?? 0.5 }, set: { session.theme.reactive?.navigationBump = $0 }))
                             }
                             Toggle("Blend with animation loop", isOn: Binding(get: { session.theme.reactive?.blend ?? false }, set: { session.theme.reactive?.blend = $0 }))
+                            .controlSize(.mini)
                             MillisecondSlider(label: "Idle dim after", value: Binding(get: { session.theme.reactive?.idleDim ?? 0 }, set: { session.theme.reactive?.idleDim = $0 }))
                             ReactionCurveView(reactive: Binding(
                                 get: { session.theme.reactive ?? ReactiveMode() },
@@ -402,7 +404,11 @@ struct ThemesTab: View {
                         Text("Typing Reactions")
                     } footer: {
                         if session.theme.reactive != nil {
-                            Text("While enabled, this theme reacts to keystrokes instead of running its animation loop. Idle dim: 0 keeps the resting brightness; above 0 fades to off after that much inactivity.")
+                            if session.theme.reactive?.blend == true {
+                                Text("While enabled, this theme reacts to keystrokes while its animation loop keeps playing underneath. Idle dim: 0 keeps the resting brightness; above 0 fades to off after that much inactivity.")
+                            } else {
+                                Text("While enabled, this theme reacts to keystrokes instead of running its animation loop. Idle dim: 0 keeps the resting brightness; above 0 fades to off after that much inactivity.")
+                            }
                         } else {
                             Text("Reacts to keystrokes instead of running the animation loop. Turning this off keeps the stored settings in the file; re-enabling restores them.")
                         }
@@ -427,7 +433,7 @@ struct ThemesTab: View {
                             Text("Accessibility permission")
                         } footer: {
                             if !state.isAccessibilityGranted {
-                                Text("Typing-reactive themes need Accessibility permission to observe keystrokes. Without it they rest at zero brightness.")
+                                Text("Typing-reactive themes need Accessibility permission to observe keystrokes. Without it, reactions stay inactive; the animation loop, if any, still plays.")
                             }
                         }
                     }
