@@ -321,6 +321,7 @@ final class HooksEditorSession: ObservableObject {
             error = "The hook list changed since the delete. Reload Hooks to check the current list."
             return
         }
+        let removed = hooks[removeIndex]
         var updated = hooks
         updated.remove(at: removeIndex)
         if let message = persist(updated) {
@@ -329,7 +330,9 @@ final class HooksEditorSession: ObservableObject {
             error = "Could not redo the hook deletion. \(message)"
             return
         }
-        registerRestore(hook, at: removeIndex, undoManager: undoManager)
+        // Restore the removed occupant, not the original value: after a
+        // fingerprint-gated redo the occupant carries edits made since undo.
+        registerRestore(removed, at: removeIndex, undoManager: undoManager)
     }
 
     /// Writes `updated` to disk and adopts it only when the write succeeds.

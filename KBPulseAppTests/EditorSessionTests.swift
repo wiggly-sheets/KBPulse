@@ -420,4 +420,85 @@ final class HooksEditorSessionTests: XCTestCase {
         undoManager.redo()
         XCTAssertEqual(session.hooks, [other])
     }
+
+    func testRedoRefusesWhenListShapeChangedSinceDelete() throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("KBPulseHooksSessionTests-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        HookStore.hooksFileURLOverride = dir.appendingPathComponent("hooks.json")
+        defer {
+            HookStore.hooksFileURLOverride = nil
+            _ = HookStore.cachedHooks()
+            try? FileManager.default.removeItem(at: dir)
+        }
+
+        let first = Hook(hookType: "wake", trigger: "", action: "flash", theme: "",
+                         enabled: true)
+        let other = Hook(hookType: "wake", trigger: "", action: "pulse", theme: "",
+                         enabled: true)
+        try HookStore.save([first, other])
+
+        let session = HooksEditorSession()
+        session.load()
+        let undoManager = UndoManager()
+        session.edit(0)
+        XCTAssertNil(session.deleteDraft(undoManager: undoManager))
+        XCTAssertEqual(session.hooks, [other])
+
+        undoManager.undo()
+        XCTAssertEqual(session.hooks, [first, other])
+
+        // Edit the restored hook, then shift it by adding a hook at 0.
+        session.enabledBinding(0).wrappedValue = false
+        var editedFirst = first
+        editedFirst.enabled = false
+        let added = Hook(hookType: "wake", trigger: "", action: "pulse", theme: "",
+                         enabled: true)
+        XCTAssertNil(session.saveDraft(added))
+        XCTAssertEqual(session.hooks, [added, editedFirst, other])
+
+        // Redo must refuse instead of deleting whatever sits at index 0.
+        undoManager.redo()
+        XCTAssertEqual(session.hooks, [added, editedFirst, other])
+        XCTAssertEqual(session.error, "The hook list changed since the delete. Reload Hooks to check the current list.")
+    }
+
+    func testUndoAfterEditedRedoRestoresEditedValue() throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("KBPulseHooksSessionTests-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        HookStore.hooksFileURLOverride = dir.appendingPathComponent("hooks.json")
+        defer {
+            HookStore.hooksFileURLOverride = nil
+            _ = HookStore.cachedHooks()
+            try? FileManager.default.removeItem(at: dir)
+        }
+
+        let first = Hook(hookType: "wake", trigger: "", action: "flash", theme: "",
+                         enabled: true)
+        let other = Hook(hookType: "wake", trigger: "", action: "pulse", theme: "",
+                         enabled: true)
+        try HookStore.save([first, other])
+
+        let session = HooksEditorSession()
+        session.load()
+        let undoManager = UndoManager()
+        session.edit(0)
+        XCTAssertNil(session.deleteDraft(undoManager: undoManager))
+        XCTAssertEqual(session.hooks, [other])
+
+        undoManager.undo()
+        XCTAssertEqual(session.hooks, [first, other])
+
+        session.enabledBinding(0).wrappedValue = false
+        var editedFirst = first
+        editedFirst.enabled = false
+
+        undoManager.redo()
+        XCTAssertEqual(session.hooks, [other])
+
+        // Undoing the redo restores the edited occupant, not the original.
+        undoManager.undo()
+        XCTAssertEqual(session.hooks, [editedFirst, other])
+    }
 }
