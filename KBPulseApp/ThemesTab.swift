@@ -313,7 +313,8 @@ struct ThemesTab: View {
                     }
                     Section {
                         if !session.validationIssues.isEmpty {
-                            Text("Preview is blocked until the highlighted issues are fixed.")
+                            Label("Preview is blocked until the highlighted issues are fixed.",
+                                  systemImage: "exclamationmark.triangle.fill")
                                 .font(.footnote)
                                 .foregroundStyle(.red)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -376,6 +377,7 @@ struct ThemesTab: View {
                                 }
                             }
                         ))
+                        .controlSize(.mini)
                         if session.theme.reactive != nil {
                             UnitSlider(label: "Bump", value: Binding(get: { session.theme.reactive?.bump ?? 0.7 }, set: { session.theme.reactive?.bump = $0 }))
                             UnitSlider(label: "Resting brightness", value: Binding(get: { session.theme.reactive?.floor ?? 0 }, set: { session.theme.reactive?.floor = $0 }))

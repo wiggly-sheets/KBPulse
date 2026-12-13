@@ -147,6 +147,7 @@ struct HooksTab: View {
                 .help("Drag to reorder")
                 .accessibilityLabel("Reorder hook")
             Toggle("", isOn: session.enabledBinding(globalIndex))
+                .controlSize(.mini)
                 .labelsHidden()
                 .disabled(session.loadFailed)
                 .accessibilityLabel("Enable \(displayName) hook")
