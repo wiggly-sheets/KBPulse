@@ -467,7 +467,7 @@ struct ThemesTab: View {
                     .foregroundStyle(.orange)
             }
             if !session.validationIssues.isEmpty {
-                Text("\(session.validationIssues.count) issue\(session.validationIssues.count == 1 ? "" : "s")")
+                Label("\(session.validationIssues.count) issue\(session.validationIssues.count == 1 ? "" : "s")", systemImage: "exclamationmark.triangle.fill")
                     .font(.caption)
                     .foregroundStyle(.red)
             }

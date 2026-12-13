@@ -61,7 +61,7 @@ Three tabs in one Settings window:
   master-detail pane, not a settings page.
 - One accent color. Category icons in Hooks carry no tint; status dots
   and icons are always paired with words or help text.
-- Non-master toggles use mini control size. Labels are statements
+- Non-master toggles in window forms use mini control size. Labels are statements
   ("Active theme", "Show icon in"), not nouns.
 
 ## Feeling
