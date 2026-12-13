@@ -239,7 +239,7 @@ final class HooksEditorSession: ObservableObject {
         return nil
     }
 
-    func deleteDraft() -> String? {
+    func deleteDraft(undoManager: UndoManager? = nil) -> String? {
         switch target {
         case .creating:
             // A pending add is not on disk yet and not in `hooks`, so Delete
@@ -259,10 +259,47 @@ final class HooksEditorSession: ObservableObject {
                 return message
             }
             target = .none
+            registerRestore(original, at: index, undoManager: undoManager)
             return nil
         case .none:
             return "The hook could not be deleted because it is no longer in the list. Reload and try again."
         }
+    }
+
+    /// Undo for a deleted hook: re-insert it at its old index. The redo
+    /// deletes it again, mirroring ThemeEditorSession.deleteTheme.
+    private func registerRestore(_ hook: Hook, at index: Int, undoManager: UndoManager?) {
+        guard let undoManager else { return }
+        undoManager.registerUndo(withTarget: self) { target in
+            target.restoreHook(hook, at: index, undoManager: undoManager)
+        }
+        undoManager.setActionName("Delete Hook")
+    }
+
+    private func restoreHook(_ hook: Hook, at index: Int, undoManager: UndoManager?) {
+        guard !hooks.contains(hook) else { return }
+        var updated = hooks
+        updated.insert(hook, at: max(0, min(index, updated.count)))
+        if let message = persist(updated) {
+            error = message
+            return
+        }
+        guard let undoManager else { return }
+        undoManager.registerUndo(withTarget: self) { target in
+            target.deleteHookValue(hook, undoManager: undoManager)
+        }
+        undoManager.setActionName("Delete Hook")
+    }
+
+    private func deleteHookValue(_ hook: Hook, undoManager: UndoManager?) {
+        guard let index = hooks.firstIndex(of: hook) else { return }
+        var updated = hooks
+        updated.remove(at: index)
+        if let message = persist(updated) {
+            error = message
+            return
+        }
+        registerRestore(hook, at: index, undoManager: undoManager)
     }
 
     /// Writes `updated` to disk and adopts it only when the write succeeds.

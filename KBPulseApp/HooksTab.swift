@@ -30,7 +30,7 @@ func timeSince(_ date: Date) -> String {
     }
 }
 
-/// Section icon and tint per category. The category itself (raw value,
+/// Section icon per category. The category itself (raw value,
 /// case order) comes from HookStore's HookCategory; specs carry no icon.
 extension HookCategory {
     var systemImage: String {
@@ -46,6 +46,9 @@ extension HookCategory {
 struct HooksTab: View {
     @ObservedObject var state: AppState
     @StateObject private var session: HooksEditorSession
+    // The Settings window's undo manager: the editor sheet's own manager
+    // dies with the sheet, so delete-undo must register here.
+    @Environment(\.undoManager) private var undoManager
 
     init(state: AppState) {
         self.state = state
@@ -127,7 +130,7 @@ struct HooksTab: View {
                     themeEntries: state.themeCatalog.entries,
                     canDelete: session.canDelete,
                     onSave: session.saveDraft,
-                    onDelete: session.deleteDraft
+                    onDelete: { session.deleteDraft(undoManager: undoManager) }
                 )
             }
         }
