@@ -17,8 +17,6 @@ extension View {
     }
 
     /// Sizes a Form, List, or ScrollView to its content, up to `max` points.
-    /// On macOS 15 and later this uses onScrollGeometryChange; on macOS 14
-    /// the content keeps its natural size.
     func fitsContent(max: CGFloat = 640) -> some View {
         modifier(FitsContent(max: max))
     }
@@ -28,22 +26,17 @@ private struct FitsContent: ViewModifier {
     var max: CGFloat
     @State private var height: CGFloat?
 
-    @ViewBuilder
     func body(content: Content) -> some View {
-        if #available(macOS 15.0, *) {
-            content
-                // Only the content's own height: the insets change as the
-                // window resizes, which would start a resize loop.
-                .onScrollGeometryChange(for: CGFloat.self) { geometry in
-                    geometry.contentSize.height.rounded(.up)
-                } action: { _, new in
-                    if abs(new - (height ?? 0)) >= 1 { height = new }
-                }
-                .frame(height: height.map { min($0, max) })
-                .scrollBounceBehavior(.basedOnSize)
-        } else {
-            content
-        }
+        content
+            // Only the content's own height: the insets change as the
+            // window resizes, which would start a resize loop.
+            .onScrollGeometryChange(for: CGFloat.self) { geometry in
+                geometry.contentSize.height.rounded(.up)
+            } action: { _, new in
+                if abs(new - (height ?? 0)) >= 1 { height = new }
+            }
+            .frame(height: height.map { min($0, max) })
+            .scrollBounceBehavior(.basedOnSize)
     }
 }
 
