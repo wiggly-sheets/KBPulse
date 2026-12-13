@@ -277,29 +277,45 @@ final class HooksEditorSession: ObservableObject {
     }
 
     private func restoreHook(_ hook: Hook, at index: Int, undoManager: UndoManager?) {
-        guard !hooks.contains(hook) else { return }
+        // Insert unconditionally: an identical twin already in the list must
+        // not swallow this undo (the delete being undone removed a copy).
+        let insertedIndex = max(0, min(index, hooks.count))
         var updated = hooks
-        updated.insert(hook, at: max(0, min(index, updated.count)))
+        updated.insert(hook, at: insertedIndex)
         if let message = persist(updated) {
             error = message
+            // Keep the undo alive so Command-Z retries once the blocker clears.
+            registerRestore(hook, at: index, undoManager: undoManager)
             return
         }
         guard let undoManager else { return }
         undoManager.registerUndo(withTarget: self) { target in
-            target.deleteHookValue(hook, undoManager: undoManager)
+            target.deleteHookValue(hook, at: insertedIndex, undoManager: undoManager)
         }
         undoManager.setActionName("Delete Hook")
     }
 
-    private func deleteHookValue(_ hook: Hook, undoManager: UndoManager?) {
-        guard let index = hooks.firstIndex(of: hook) else { return }
-        var updated = hooks
-        updated.remove(at: index)
-        if let message = persist(updated) {
-            error = message
+    private func deleteHookValue(_ hook: Hook, at index: Int, undoManager: UndoManager?) {
+        let removeIndex: Int
+        if hooks.indices.contains(index), hooks[index] == hook {
+            removeIndex = index
+        } else if let found = hooks.firstIndex(of: hook) {
+            removeIndex = found
+        } else {
             return
         }
-        registerRestore(hook, at: index, undoManager: undoManager)
+        var updated = hooks
+        updated.remove(at: removeIndex)
+        if let message = persist(updated) {
+            error = message
+            guard let undoManager else { return }
+            undoManager.registerUndo(withTarget: self) { target in
+                target.restoreHook(hook, at: removeIndex, undoManager: undoManager)
+            }
+            undoManager.setActionName("Delete Hook")
+            return
+        }
+        registerRestore(hook, at: removeIndex, undoManager: undoManager)
     }
 
     /// Writes `updated` to disk and adopts it only when the write succeeds.

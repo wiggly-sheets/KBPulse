@@ -356,4 +356,35 @@ final class HooksEditorSessionTests: XCTestCase {
         XCTAssertNil(session.error)
         XCTAssertFalse(session.hooks[0].enabled)
     }
+
+    func testDeleteHookUndoRedoRestoresDuplicateHook() throws {
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("KBPulseHooksSessionTests-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        HookStore.hooksFileURLOverride = dir.appendingPathComponent("hooks.json")
+        defer {
+            HookStore.hooksFileURLOverride = nil
+            _ = HookStore.cachedHooks()
+            try? FileManager.default.removeItem(at: dir)
+        }
+
+        let dup = Hook(hookType: "wake", trigger: "", action: "flash", theme: "",
+                       enabled: true)
+        let other = Hook(hookType: "wake", trigger: "", action: "pulse", theme: "",
+                         enabled: true)
+        try HookStore.save([dup, other, dup])
+
+        let session = HooksEditorSession()
+        session.load()
+        let undoManager = UndoManager()
+        session.edit(2)
+        XCTAssertNil(session.deleteDraft(undoManager: undoManager))
+        XCTAssertEqual(session.hooks, [dup, other])
+
+        undoManager.undo()
+        XCTAssertEqual(session.hooks, [dup, other, dup])
+
+        undoManager.redo()
+        XCTAssertEqual(session.hooks, [dup, other])
+    }
 }

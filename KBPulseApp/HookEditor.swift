@@ -84,6 +84,7 @@ struct HookEditor: View {
                 }
             }
             Toggle("Enabled", isOn: $draft.enabled)
+            .controlSize(.mini)
             if let error {
                 Label(error, systemImage: "exclamationmark.triangle.fill")
                     .font(.footnote)
@@ -103,6 +104,7 @@ struct HookEditor: View {
                     }
                     Spacer()
                     Button("Cancel") { dismiss() }
+                    .keyboardShortcut(.cancelAction)
                     Button("Save") {
                         guard !saved else { return }
                         // Trigger rules are type-specific: wake, screen lock,
