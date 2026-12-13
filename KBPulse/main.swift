@@ -12,7 +12,7 @@ import Foundation
 private let bundleIdentifier = "com.ethanrdoesmc.kbpulseapp"
 
 private func usage() {
-    print("Usage: kbpulse [set <profile> | flash | off | list | validate <file> | help]")
+    print("Usage: kbpulse [set <profile> | flash | off | list | validate <file> | magsafe <system|off|green|orange|slow-blink|fast-blink> | capsblink [cycles] | help]")
     print("Run without a command to animate the default profile directly.")
 }
 
@@ -47,6 +47,38 @@ private func handleCommand(_ command: String, _ argument: String?) -> Int32 {
             print("Invalid theme: \(error.localizedDescription)")
             return 1
         }
+    case "magsafe":
+        guard let argument, let mode = MagSafeLEDMode(cliName: argument) else {
+            print("Usage: kbpulse magsafe <system|off|green|orange|slow-blink|fast-blink>")
+            return 1
+        }
+        switch MagSafeLED().set(mode) {
+        case .applied:
+            print(mode == .system ? "MagSafe LED: System requested (write acknowledged)." : "MagSafe LED: \(mode.displayName)")
+            return 0
+        case .unsupported:
+            FileHandle.standardError.write(Data("No controllable MagSafe LED (ACLC) on this Mac.\n".utf8))
+            return 1
+        case .unreadable:
+            FileHandle.standardError.write(Data("Could not read MagSafe LED (SMC unavailable). Try again.\n".utf8))
+            return 1
+        case .notStuck(let raw):
+            let now = raw.map(String.init) ?? "?"
+            let hint = geteuid() == 0 ? "" : "; SMC writes need root — try: sudo kbpulse magsafe \(mode.cliName)"
+            FileHandle.standardError.write(Data("MagSafe LED did not change (now \(now))\(hint)\n".utf8))
+            return 1
+        }
+    case "capsblink":
+        guard let cycles = CapsLockLED.blinkCycles(argument: argument) else {
+            print("Usage: kbpulse capsblink [cycles 1-10]")
+            return 1
+        }
+        if CapsLockLED.blink(cycles: cycles, interval: 0.5) {
+            print("Caps Lock LED blinked.")
+            return 0
+        }
+        FileHandle.standardError.write(Data("Caps Lock LED blink failed (no built-in LED found, read failed, or write denied; Input Monitoring permission may be required).\n".utf8))
+        return 1
     case "set", "flash", "off":
         if command == "set" && argument == nil {
             print("Usage: kbpulse set <profile>")
