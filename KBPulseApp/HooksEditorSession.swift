@@ -285,7 +285,11 @@ final class HooksEditorSession: ObservableObject {
         if let message = persist(updated) {
             error = message
             // Keep the undo alive so Command-Z retries once the blocker clears.
-            registerRestore(hook, at: index, undoManager: undoManager)
+            // Register after this undo pass ends: registering mid-undo would
+            // land the retry on the redo stack instead.
+            DispatchQueue.main.async { [weak self] in
+                self?.registerRestore(hook, at: index, undoManager: undoManager)
+            }
             return
         }
         guard let undoManager else { return }
@@ -301,18 +305,20 @@ final class HooksEditorSession: ObservableObject {
             removeIndex = index
         } else if let found = hooks.firstIndex(of: hook) {
             removeIndex = found
+        } else if hooks.indices.contains(index) {
+            // The restored hook was edited after undo; its slot is still its
+            // identity, so redo removes whatever now sits there.
+            removeIndex = index
         } else {
+            error = "The hook list changed since the delete. Reload Hooks to check the current list."
             return
         }
         var updated = hooks
         updated.remove(at: removeIndex)
         if let message = persist(updated) {
-            error = message
-            guard let undoManager else { return }
-            undoManager.registerUndo(withTarget: self) { target in
-                target.restoreHook(hook, at: removeIndex, undoManager: undoManager)
-            }
-            undoManager.setActionName("Delete Hook")
+            // No retry is registered here: a redo-stack retry cannot be
+            // expressed, and the hook is still in the list. Say so plainly.
+            error = "Could not redo the hook deletion. \(message)"
             return
         }
         registerRestore(hook, at: removeIndex, undoManager: undoManager)
