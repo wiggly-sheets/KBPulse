@@ -54,6 +54,8 @@
 //              "breathing" — switch to the hook theme (agent while it runs,
 //                            system event for 30 seconds).
 //              "activate" — make the hook theme the selected theme.
+//              "capsBlink" — blink the Caps Lock LED three times.
+//              "magsafeBlink" — slow-blink the MagSafe LED via hardware (applying needs root).
 //    theme    — profile to switch to while the hook fires; empty string
 //               keeps the current one.
 //    enabled  — whether the hook runs.
@@ -218,7 +220,7 @@ enum TriggerRule {
 /// Engine behavior while a hook fires. Raw values are the hooks.json
 /// spelling; Hook.action stays a plain String for file compatibility.
 enum HookAction: String, CaseIterable {
-    case breathing, activate, flash, pulse, hold, fade
+    case flash, pulse, hold, fade, breathing, activate, capsBlink, magsafeBlink
 }
 
 /// One row of the hook type table: the single source for menu order, display
@@ -297,7 +299,7 @@ enum HookStore {
     }
 
     /// All supported actions.
-    static let actions = ["flash", "pulse", "hold", "fade", "breathing", "activate"]
+    static let actions = HookAction.allCases.map(\.rawValue)
 
     /// User-facing effect names.
     static let actionDisplayNames: [String: String] = [
@@ -307,6 +309,8 @@ enum HookStore {
         "fade": "Fade out",
         "breathing": "Breathe with theme",
         "activate": "Activate theme",
+        "capsBlink": "Blink Caps Lock",
+        "magsafeBlink": "Blink MagSafe",
     ]
 
     static func actionDisplayName(_ action: String) -> String {
@@ -321,44 +325,44 @@ enum HookStore {
                  triggerHelp: "Command name, for example claude or codex. Case-insensitive.",
                  isAgent: true, triggerRule: .agentName),
         HookSpec(type: "agentExit", displayName: "Agent finishes", category: .agent,
-                 actions: [.flash, .pulse, .hold, .fade], triggerLabel: "Agent command",
+                 actions: [.flash, .pulse, .hold, .fade, .capsBlink, .magsafeBlink], triggerLabel: "Agent command",
                  triggerHelp: "Command name, for example claude or codex. Case-insensitive.",
                  isAgent: true, triggerRule: .agentName),
         HookSpec(type: "appLaunched", displayName: "App opens", category: .system,
-                 actions: [.flash, .pulse, .hold, .fade, .breathing, .activate], triggerLabel: "App",
+                 actions: [.flash, .pulse, .hold, .fade, .breathing, .activate, .capsBlink, .magsafeBlink], triggerLabel: "App",
                  triggerHelp: "Bundle ID or app name, substring match. Empty = any app.",
                  isAgent: false, triggerRule: .pattern),
         HookSpec(type: "appTerminated", displayName: "App quits", category: .system,
-                 actions: [.flash, .pulse, .hold, .fade, .breathing, .activate], triggerLabel: "App",
+                 actions: [.flash, .pulse, .hold, .fade, .breathing, .activate, .capsBlink, .magsafeBlink], triggerLabel: "App",
                  triggerHelp: "Bundle ID or app name, substring match. Empty = any app.",
                  isAgent: false, triggerRule: .pattern),
         HookSpec(type: "wake", displayName: "Mac wakes", category: .system,
-                 actions: [.flash, .pulse, .hold, .fade, .breathing, .activate], triggerLabel: "Trigger", triggerHelp: nil, isAgent: false,
+                 actions: [.flash, .pulse, .hold, .fade, .breathing, .activate, .capsBlink, .magsafeBlink], triggerLabel: "Trigger", triggerHelp: nil, isAgent: false,
                  triggerRule: .mustBeEmpty("Mac wakes does not use a trigger.")),
         HookSpec(type: "fileDownload", displayName: "Download finishes", category: .system,
-                 actions: [.flash, .pulse, .hold, .fade, .breathing, .activate], triggerLabel: "File name",
+                 actions: [.flash, .pulse, .hold, .fade, .breathing, .activate, .capsBlink, .magsafeBlink], triggerLabel: "File name",
                  triggerHelp: "Filename or glob pattern (e.g., *.zip). Empty = any download.",
                  isAgent: false, triggerRule: .pattern),
         HookSpec(type: "appFrontmost", displayName: "App comes to front", category: .system,
-                 actions: [.flash, .pulse, .hold, .fade, .breathing, .activate], triggerLabel: "App",
+                 actions: [.flash, .pulse, .hold, .fade, .breathing, .activate, .capsBlink, .magsafeBlink], triggerLabel: "App",
                  triggerHelp: "Bundle ID, app name, or glob pattern. Empty = any app.",
                  isAgent: false, triggerRule: .pattern),
         HookSpec(type: "screenLock", displayName: "Screen locks", category: .system,
-                 actions: [.flash, .pulse, .hold, .fade, .breathing, .activate], triggerLabel: "Trigger", triggerHelp: nil, isAgent: false,
+                 actions: [.flash, .pulse, .hold, .fade, .breathing, .activate, .capsBlink, .magsafeBlink], triggerLabel: "Trigger", triggerHelp: nil, isAgent: false,
                  triggerRule: .mustBeEmpty("Screen lock and unlock do not use a trigger.")),
         HookSpec(type: "screenUnlock", displayName: "Screen unlocks", category: .system,
-                 actions: [.flash, .pulse, .hold, .fade, .breathing, .activate], triggerLabel: "Trigger", triggerHelp: nil, isAgent: false,
+                 actions: [.flash, .pulse, .hold, .fade, .breathing, .activate, .capsBlink, .magsafeBlink], triggerLabel: "Trigger", triggerHelp: nil, isAgent: false,
                  triggerRule: .mustBeEmpty("Screen lock and unlock do not use a trigger.")),
         HookSpec(type: "idleThreshold", displayName: "Mac is idle", category: .system,
-                 actions: [.flash, .pulse, .hold, .fade, .breathing, .activate], triggerLabel: "Idle seconds",
+                 actions: [.flash, .pulse, .hold, .fade, .breathing, .activate, .capsBlink, .magsafeBlink], triggerLabel: "Idle seconds",
                  triggerHelp: "Seconds (e.g., 300). Empty = default 300s.",
                  isAgent: false, triggerRule: .seconds),
         HookSpec(type: "musicVolume", displayName: "Volume changes", category: .media,
-                 actions: [.flash, .pulse, .hold, .fade, .breathing, .activate], triggerLabel: "Volume",
+                 actions: [.flash, .pulse, .hold, .fade, .breathing, .activate, .capsBlink, .magsafeBlink], triggerLabel: "Volume",
                  triggerHelp: "Volume threshold 0-100. Empty = disabled.",
                  isAgent: false, triggerRule: .percent),
         HookSpec(type: "musicPlayback", displayName: "Music plays or pauses", category: .media,
-                 actions: [.flash, .pulse, .hold, .fade, .breathing, .activate], triggerLabel: "Trigger",
+                 actions: [.flash, .pulse, .hold, .fade, .breathing, .activate, .capsBlink, .magsafeBlink], triggerLabel: "Trigger",
                  triggerHelp: "macOS does not expose the source media app, so leave the trigger empty to match any player.",
                  isAgent: false,
                  triggerRule: .mustBeEmpty("Music playback cannot filter by app. Leave the trigger empty.")),

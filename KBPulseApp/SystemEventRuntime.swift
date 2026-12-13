@@ -677,6 +677,8 @@ final class SystemEventRuntime {
             // AppState covers existence + load: missing theme and load
             // failure are false, already-active is true.
             return state.selectTheme(hook.theme)
+        case "capsBlink", "magsafeBlink":
+            return state.performLEDHookAction(hook.action)
         default:
             guard let engine else { return false }
             return engine.perform(EngineAction(hookAction: hook.action))

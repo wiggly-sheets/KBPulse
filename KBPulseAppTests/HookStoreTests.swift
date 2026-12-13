@@ -174,17 +174,17 @@ final class HookStoreValidationTests: XCTestCase {
         let allowed = HookStore.allowedActions(for: "agentAttention")
         XCTAssertEqual(allowed, ["breathing", "activate"])
 
-        // agentExit allows flash, pulse, hold, fade
+        // agentExit allows flash, pulse, hold, fade, capsBlink, magsafeBlink
         let allowedExit = HookStore.allowedActions(for: "agentExit")
-        XCTAssertEqual(allowedExit, ["flash", "pulse", "hold", "fade"])
+        XCTAssertEqual(allowedExit, ["flash", "pulse", "hold", "fade", "capsBlink", "magsafeBlink"])
 
         // musicVolume allows all actions
         let allowedVol = HookStore.allowedActions(for: "musicVolume")
-        XCTAssertEqual(allowedVol, ["flash", "pulse", "hold", "fade", "breathing", "activate"])
+        XCTAssertEqual(allowedVol, ["flash", "pulse", "hold", "fade", "breathing", "activate", "capsBlink", "magsafeBlink"])
 
         // appFrontmost allows all actions
         let allowedFront = HookStore.allowedActions(for: "appFrontmost")
-        XCTAssertEqual(allowedFront, ["flash", "pulse", "hold", "fade", "breathing", "activate"])
+        XCTAssertEqual(allowedFront, ["flash", "pulse", "hold", "fade", "breathing", "activate", "capsBlink", "magsafeBlink"])
     }
 
     func testHookStoreValidationMusicVolume() {

@@ -66,7 +66,7 @@ struct HookEditor: View {
             }
             Picker("Effect", selection: actionSelection) {
                 ForEach(spec?.actions ?? [], id: \.self) { action in
-                    Text(action.rawValue).tag(action)
+                    Text(HookStore.actionDisplayName(action.rawValue)).tag(action)
                 }
             }
             if usesTheme {

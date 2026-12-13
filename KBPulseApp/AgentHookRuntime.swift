@@ -147,6 +147,9 @@ final class AgentHookRuntime {
                 },
             matching: { allowed.contains($0.action) },
             execute: { [weak self] hook in
+                if hook.action == "capsBlink" || hook.action == "magsafeBlink" {
+                    return self?.state?.performLEDHookAction(hook.action) ?? false
+                }
                 guard let engine = self?.engine else { return false }
                 return engine.perform(EngineAction(hookAction: hook.action))
             })
