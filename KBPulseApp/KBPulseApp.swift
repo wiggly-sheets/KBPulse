@@ -22,15 +22,10 @@ struct KBPulseApp: App {
     @StateObject private var state = AppState()
 
     var body: some Scene {
-        // A single settings window. `openWindow(id:)` from the menu bar
-        // requires a stable scene id; the previous `openSettings` environment
-        // only works with a `Settings` scene.
-        Window("KBPulse Settings", id: "settings") {
+        Settings {
             SettingsView(state: state)
-                .frame(minWidth: 820, minHeight: 600)
         }
-        .windowStyle(.hiddenTitleBar)
-        .defaultSize(width: 860, height: 640)
+        .windowResizability(.contentSize)
 
         // MenuBarExtra labels do not re-render from observed state, so the
         // status item is inserted or removed through this binding instead.
@@ -50,7 +45,7 @@ struct KBPulseApp: App {
 
 struct MenuContent: View {
     @ObservedObject var state: AppState
-    @Environment(\.openWindow) private var openWindow
+    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         Toggle("Animation engine", isOn: state.engineBinding)
@@ -61,9 +56,10 @@ struct MenuContent: View {
         Toggle("Launch at login", isOn: state.loginItemBinding)
         Divider()
         Button("Settings…") {
-            openWindow(id: "settings")
+            openSettings()
             NSApp.activate(ignoringOtherApps: true)
         }
+        .keyboardShortcut(",", modifiers: .command)
         Button("Quit KBPulse") {
             NSApp.terminate(nil)
         }

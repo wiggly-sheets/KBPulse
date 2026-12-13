@@ -81,7 +81,7 @@ struct AnimationEditorCard: View {
         }
         .padding(.vertical, 6)
         .padding(.horizontal, 10)
-        .kbGlassSurface(cornerRadius: 10)
+        .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         .dropDestination(for: String.self) { items, _ in
             guard let first = items.first, let id = UUID(uuidString: first) else { return false }
             return onDropAnimation(id)

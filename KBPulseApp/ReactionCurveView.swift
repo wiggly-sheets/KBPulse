@@ -120,7 +120,7 @@ struct ReactionCurveView: View {
                 )
             }
             .frame(height: 80)
-            .kbGlassSurface(cornerRadius: 8)
+            .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
 
             HStack(spacing: 12) {
                 ForEach(entries.indices, id: \.self) { index in

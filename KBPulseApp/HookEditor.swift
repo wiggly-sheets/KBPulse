@@ -45,24 +45,24 @@ struct HookEditor: View {
 
     var body: some View {
         Form {
-            Picker("Event", selection: $draft.hookType) {
-                ForEach(HookStore.hookSpecs, id: \.type) { spec in
-                    Text(spec.displayName).tag(spec.type)
+            Section {
+                Picker("Event", selection: $draft.hookType) {
+                    ForEach(HookStore.hookSpecs, id: \.type) { spec in
+                        Text(spec.displayName).tag(spec.type)
+                    }
                 }
-            }
-            .onChange(of: draft.hookType) { _, _ in
-                let allowed = spec?.actions ?? []
-                if !allowed.map(\.rawValue).contains(draft.action) {
-                    draft.action = allowed.first?.rawValue ?? draft.action
+                .onChange(of: draft.hookType) { _, _ in
+                    let allowed = spec?.actions ?? []
+                    if !allowed.map(\.rawValue).contains(draft.action) {
+                        draft.action = allowed.first?.rawValue ?? draft.action
+                    }
                 }
-            }
-            TextField(spec?.triggerLabel ?? "Trigger", text: $draft.trigger)
-                .lineLimit(nil)
-            if let help = spec?.triggerHelp {
-                Text(help)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                TextField(spec?.triggerLabel ?? "Trigger", text: $draft.trigger)
+                    .lineLimit(nil)
+            } footer: {
+                if let help = spec?.triggerHelp {
+                    Text(help)
+                }
             }
             Picker("Effect", selection: actionSelection) {
                 ForEach(spec?.actions ?? [], id: \.self) { action in
@@ -85,7 +85,7 @@ struct HookEditor: View {
             }
             Toggle("Enabled", isOn: $draft.enabled)
             if let error {
-                Text(error)
+                Label(error, systemImage: "exclamationmark.triangle.fill")
                     .font(.footnote)
                     .foregroundStyle(.red)
                     .fixedSize(horizontal: false, vertical: true)
@@ -103,7 +103,6 @@ struct HookEditor: View {
                     }
                     Spacer()
                     Button("Cancel") { dismiss() }
-                        .kbGlassButtonStyle()
                     Button("Save") {
                         guard !saved else { return }
                         // Trigger rules are type-specific: wake, screen lock,
@@ -122,11 +121,13 @@ struct HookEditor: View {
                         }
                     }
                     .keyboardShortcut(.defaultAction)
-                    .kbGlassButtonStyle(prominent: true)
+                    .buttonStyle(.borderedProminent)
                 }
             }
         }
         .formStyle(.grouped)
+        .fitsContent()
+        .noInitialFocus()
         .frame(width: 520)
     }
 

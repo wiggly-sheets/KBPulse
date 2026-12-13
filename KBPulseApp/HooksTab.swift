@@ -41,13 +41,6 @@ extension HookCategory {
         }
     }
 
-    var color: Color {
-        switch self {
-        case .agent: return .blue
-        case .system: return .purple
-        case .media: return .orange
-        }
-    }
 }
 
 struct HooksTab: View {
@@ -69,7 +62,6 @@ struct HooksTab: View {
                     Button("Rescan Agents") {
                         state.updateAgentDetection()
                     }
-                    .kbGlassButtonStyle()
                 }
                 if session.hooks.isEmpty && !session.loadFailed {
                     Text("No hooks configured. Add one below; the file is created if needed.")
@@ -92,7 +84,6 @@ struct HooksTab: View {
                             }
                         } header: {
                             Label(category.rawValue, systemImage: category.systemImage)
-                                .foregroundStyle(category.color)
                                 .font(.subheadline.weight(.medium))
                         }
                     }
@@ -105,7 +96,7 @@ struct HooksTab: View {
                 }
             }
             if let error = session.error {
-                Text(error)
+                Label(error, systemImage: "exclamationmark.triangle.fill")
                     .font(.footnote)
                     .foregroundStyle(.red)
                     .fixedSize(horizontal: false, vertical: true)
@@ -113,14 +104,13 @@ struct HooksTab: View {
             Section {
                 Button("Add hook") { session.add() }
                     .disabled(session.loadFailed)
-                    .kbGlassButtonStyle(prominent: true)
+                    .buttonStyle(.borderedProminent)
+            } footer: {
                 Text("Default hooks are created automatically on first launch. The file lives at ~/Library/Application Support/KBPulse/hooks.json and the runtime reads it fresh.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .formStyle(.grouped)
+        .fitsContent()
         .onAppear {
             state.refreshThemes()
             session.load()
@@ -165,22 +155,19 @@ struct HooksTab: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer()
-            Text(HookStore.actionDisplayName(hook.action))
-                .font(.subheadline)
-                .fixedSize(horizontal: false, vertical: true)
-            Text(hook.theme.isEmpty ? "none" : hook.theme)
-                .font(.subheadline)
+                HStack(spacing: 8) {
+                    Text(HookStore.actionDisplayName(hook.action))
+                    Text(hook.theme.isEmpty ? "none" : hook.theme)
+                    if spec?.isAgent != true,
+                       let cooldown = hook.cooldown, cooldown > 0 {
+                        Text(cooldownLabel(cooldown))
+                    }
+                }
+                .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            if spec?.isAgent != true,
-               let cooldown = hook.cooldown, cooldown > 0 {
-                Text(cooldownLabel(cooldown))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
             }
+            Spacer()
             if let d = session.diagnostics(for: hook) {
                 if let lastFired = d.lastFired {
                     Text(timeSince(lastFired))

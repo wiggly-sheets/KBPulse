@@ -69,6 +69,6 @@ struct BrightnessCurveView: View {
                 }
             }
         }
-        .kbGlassSurface(cornerRadius: 8)
+        .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 }

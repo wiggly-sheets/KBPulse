@@ -84,7 +84,7 @@ struct ThemesTab: View {
             }
             Button("Cancel", role: .cancel) { deleteTarget = nil }
         } message: {
-            Text("Move \"\(deleteTarget ?? "").json\" to the Trash? This cannot be undone from KBPulse.")
+            Text("Move \"\(deleteTarget ?? "").json\" to the Trash? You can undo with Command-Z.")
         }
         .alert("KBPulse", isPresented: Binding(
             get: { session.message != nil },
@@ -113,25 +113,6 @@ struct ThemesTab: View {
 
     private var sidebar: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 6) {
-                Image(systemName: "magnifyingglass")
-                    .foregroundStyle(.secondary)
-                TextField("Search themes", text: $searchText)
-                    .textFieldStyle(.plain)
-                if !searchText.isEmpty {
-                    Button {
-                        searchText = ""
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                    }
-                    .buttonStyle(.borderless)
-                    .foregroundStyle(.secondary)
-                    .help("Clear search")
-                }
-            }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-
             if session.themes.isEmpty {
                 ContentUnavailableView(
                     "No Themes",
@@ -201,6 +182,7 @@ struct ThemesTab: View {
             .padding(.horizontal, 10)
             .padding(.vertical, 8)
         }
+        .searchable(text: $searchText, placement: .sidebar, prompt: "Search themes")
         .background(isDropTargeted ? Color.accentColor.opacity(0.08) : Color.clear)
         .dropDestination(for: URL.self) { urls, _ in
             importDropped(urls)
@@ -328,17 +310,16 @@ struct ThemesTab: View {
                                 ))
                             }
                         }
-                        .kbGlassButtonStyle()
                         .help("Adds a new animation to the end of the list")
                     }
-                    Section("Haptics") {
+                    Section {
                         Toggle("Haptics for this theme", isOn: $session.theme.haptics)
+                    } header: {
+                        Text("Haptics")
+                    } footer: {
                         Text("Taps the trackpad at each animation beat or typing bump. Only plays when the global Trackpad haptics switch is on.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    Section("Live Preview") {
+                    Section {
                         if !session.validationIssues.isEmpty {
                             Text("Preview is blocked until the highlighted issues are fixed.")
                                 .font(.footnote)
@@ -354,7 +335,6 @@ struct ThemesTab: View {
                                     .foregroundStyle(.secondary)
                                 Spacer()
                                 Button("Cancel") { state.cancelPreview() }
-                                    .kbGlassButtonStyle()
                             }
                         }
                         if case .failed(let message) = preview.state {
@@ -372,10 +352,10 @@ struct ThemesTab: View {
                                 .frame(height: 150)
                                 .padding(.vertical, 4)
                         }
+                    } header: {
+                        Text("Live Preview")
+                    } footer: {
                         Text("Preview plays the current editor contents, including unsaved edits, then returns to the active theme. Animation themes play their full timeline; reactive themes play for 10 seconds.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
                     }
                 case .reactions:
                     Section("Typing Reactions") {
@@ -446,12 +426,16 @@ struct ThemesTab: View {
                             HStack {
                                 Text("Keystroke access")
                                 Spacer()
-                                Text(state.isAccessibilityGranted ? "Granted" : "Required")
-                                    .foregroundStyle(state.isAccessibilityGranted ? Color.secondary : Color.yellow)
+                                if state.isAccessibilityGranted {
+                                    Text("Granted")
+                                        .foregroundStyle(.secondary)
+                                } else {
+                                    Label("Required", systemImage: "exclamationmark.triangle.fill")
+                                        .foregroundStyle(.orange)
+                                }
                             }
                             if !state.isAccessibilityGranted {
                                 Button("Enable typing reactions") { state.openAccessibilitySettings() }
-                                    .kbGlassButtonStyle()
                                 Text("Typing-reactive themes need Accessibility permission to observe keystrokes. Without it they rest at zero brightness.")
                                     .font(.footnote)
                                     .foregroundStyle(.secondary)
@@ -497,7 +481,6 @@ struct ThemesTab: View {
                 Label("Preview", systemImage: "play.fill")
             }
             .disabled(session.validationError != nil || isPreviewing)
-            .kbGlassButtonStyle()
             Menu {
                 Button("Undo") { undoManager?.undo() }
                     .disabled(!(undoManager?.canUndo ?? false))
@@ -516,7 +499,7 @@ struct ThemesTab: View {
             Button("Save") { save() }
                 .disabled(!session.isDirty)
                 .keyboardShortcut("s", modifiers: .command)
-                .kbGlassButtonStyle(prominent: true)
+                .buttonStyle(.borderedProminent)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)

@@ -18,73 +18,73 @@ struct SettingsView: View {
                 .tabItem { Label("General", systemImage: "gearshape") }
             ThemesTab(state: state)
                 .tabItem { Label("Themes", systemImage: "paintpalette") }
-            ScrollView {
-                HooksTab(state: state)
-            }
-            .tabItem { Label("Hooks", systemImage: "bolt") }
+            HooksTab(state: state)
+                .tabItem { Label("Hooks", systemImage: "bolt") }
         }
-        .frame(minWidth: 820, minHeight: 600)
+        .noInitialFocus()
     }
 
     private var general: some View {
         Form {
-            Toggle("Animation engine", isOn: state.engineBinding)
-            Toggle("Trackpad haptics", isOn: state.hapticsBinding)
-            Text("Master switch. When off, no theme taps. Turn it on, then enable haptics per theme.")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            if state.hapticsEnabled {
-                HStack {
-                    Text("Haptics intensity")
-                    Slider(value: state.hapticsIntensityBinding, in: 0...1.0, step: 0.05)
-                    Text("\(Int((state.hapticsIntensity * 100).rounded()))%")
-                        .monospacedDigit()
-                        .frame(width: 38, alignment: .trailing)
+            Section {
+                Toggle("Animation engine", isOn: state.engineBinding)
+                Toggle("Trackpad haptics", isOn: state.hapticsBinding)
+                    .controlSize(.mini)
+                if state.hapticsEnabled {
+                    HStack {
+                        Text("Haptics intensity")
+                        Slider(value: state.hapticsIntensityBinding, in: 0...1.0, step: 0.05)
+                        Text("\(Int((state.hapticsIntensity * 100).rounded()))%")
+                            .monospacedDigit()
+                            .frame(width: 38, alignment: .trailing)
+                    }
                 }
-                Text("0% is a light tick. 100% is a firm click.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Picker("Theme", selection: state.themeBinding) {
-                ForEach(state.themeCatalog.entries, id: \.name) { entry in
-                    Text(entry.displayName).tag(entry.name)
+            } footer: {
+                Text("Master switch. When off, no theme taps. Turn it on, then enable haptics per theme.")
+                if state.hapticsEnabled {
+                    Text("0% is a light tick. 100% is a firm click.")
                 }
             }
-            if let error = state.themeLoadError {
-                Text(error)
-                    .font(.footnote)
-                    .foregroundStyle(.orange)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Toggle("Launch at login", isOn: state.loginItemBinding)
-            if let error = state.loginItemError {
-                Text(error)
-                    .font(.footnote)
-                    .foregroundStyle(.orange)
-                    .fixedSize(horizontal: false, vertical: true)
+            Section {
+                Picker("Active theme", selection: state.themeBinding) {
+                    ForEach(state.themeCatalog.entries, id: \.name) { entry in
+                        Text(entry.displayName).tag(entry.name)
+                    }
+                }
+                if let error = state.themeLoadError {
+                    Label(error, systemImage: "exclamationmark.triangle.fill")
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Toggle("Launch at login", isOn: state.loginItemBinding)
+                    .controlSize(.mini)
+                if let error = state.loginItemError {
+                    Label(error, systemImage: "exclamationmark.triangle.fill")
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             CLIView(state: state)
-            Section("Display") {
-                Picker("Icon display", selection: $state.iconDisplayMode) {
+            Section {
+                Picker("Show icon in", selection: $state.iconDisplayMode) {
                     ForEach(AppState.IconDisplayMode.allCases) {
                         Text($0.description).tag($0)
                     }
                 }
                 .pickerStyle(.menu)
+            } header: {
+                Text("Display")
+            } footer: {
                 Text("Choose how KBPulse appears. Changes take effect immediately.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
                 if state.iconDisplayMode == .none {
-                    Text("“Neither” hides both icons. Relaunch KBPulse to reach Settings again.")
-                        .font(.footnote)
+                    Label("“Neither” hides both icons. Relaunch KBPulse to reach Settings again.",
+                          systemImage: "exclamationmark.triangle.fill")
                         .foregroundStyle(.orange)
-                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            Section("LED Effects") {
+            Section {
                 HStack {
                     Label("Caps Lock LED", systemImage: "light.max")
                     Spacer()
@@ -102,20 +102,19 @@ struct SettingsView: View {
                         }
                     }
                     .pickerStyle(.menu)
-                    Text("Color changes need root: the app runs unprivileged, so use sudo kbpulse magsafe <mode>.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
                 } else {
                     Text("No controllable MagSafe LED on this Mac.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
+            } header: {
+                Text("LED Effects")
+            } footer: {
+                if state.magSafeSupportResolved && state.magSafeSupported {
+                    Text("Color changes need root: the app runs unprivileged, so use sudo kbpulse magsafe <mode>.")
+                }
                 if let ledStatus = state.ledStatus {
                     Text(ledStatus)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             Section("Accessibility & Runtime") {
@@ -123,10 +122,16 @@ struct SettingsView: View {
                     Label("Accessibility (key events)", systemImage: "accessibility")
                     Spacer()
                     if state.isAccessibilityGranted {
+                        Text("Granted")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
                         Image(systemName: "checkmark.circle.fill")
                             .foregroundStyle(.green)
                             .help("Permission granted — keyboard bumps are active")
                     } else {
+                        Text("Required")
+                            .font(.footnote)
+                            .foregroundStyle(.red)
                         Image(systemName: "xmark.circle.fill")
                             .foregroundStyle(.red)
                             .help("Permission required for typing-reactive mode")
@@ -139,16 +144,13 @@ struct SettingsView: View {
                     Label("Active agents", systemImage: "terminal")
                     Spacer()
                     if !state.activeAgents.isEmpty {
-                        KBGlassContainer(spacing: 8) {
-                            HStack(spacing: 8) {
-                                ForEach(state.activeAgents, id: \.self) { agent in
-                                    Text(agent)
-                                        .font(.caption)
-                                        .padding(.horizontal, 8)
-                                        .padding(.vertical, 3)
-                                        .kbGlassCapsule()
-                                        .foregroundStyle(.primary)
-                                }
+                        HStack(spacing: 8) {
+                            ForEach(state.activeAgents, id: \.self) { agent in
+                                Text(agent)
+                                    .font(.caption)
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 3)
+                                    .background(.quaternary, in: Capsule())
                             }
                         }
                     } else if state.agentScanAvailable {
@@ -164,6 +166,7 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
+        .fitsContent()
         .onAppear { state.refreshThemes() }
     }
 }
