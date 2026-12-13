@@ -40,7 +40,7 @@ struct BundledThemesSheet: View {
             }
             .listStyle(.inset)
         }
-        .frame(width: 620, height: 580)
+        .frame(minWidth: 560, idealWidth: 620, maxWidth: 720, minHeight: 360, idealHeight: 540)
     }
 
     private func row(_ bundled: BundledTheme) -> some View {
