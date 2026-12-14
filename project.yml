@@ -1,0 +1,190 @@
+name: KBPulse
+
+options:
+  bundleIdPrefix: com.ethanrdoesmc
+  deploymentTarget:
+    macOS: "11.3"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    ALWAYS_SEARCH_USER_PATHS: NO
+    CLANG_ANALYZER_NONNULL: YES
+    CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION: YES_AGGRESSIVE
+    CLANG_CXX_LANGUAGE_STANDARD: gnu++17
+    CLANG_CXX_LIBRARY: libc++
+    CLANG_ENABLE_MODULES: YES
+    CLANG_ENABLE_OBJC_ARC: YES
+    CLANG_ENABLE_OBJC_WEAK: YES
+    CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING: YES
+    CLANG_WARN_BOOL_CONVERSION: YES
+    CLANG_WARN_COMMA: YES
+    CLANG_WARN_CONSTANT_CONVERSION: YES
+    CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS: YES
+    CLANG_WARN_DIRECT_OBJC_ISA_USAGE: YES_ERROR
+    CLANG_WARN_DOCUMENTATION_COMMENTS: YES
+    CLANG_WARN_EMPTY_BODY: YES
+    CLANG_WARN_ENUM_CONVERSION: YES
+    CLANG_WARN_INFINITE_RECURSION: YES
+    CLANG_WARN_INT_CONVERSION: YES
+    CLANG_WARN_NON_LITERAL_NULL_CONVERSION: YES_AGGRESSIVE
+    CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF: YES
+    CLANG_WARN_OBJC_LITERAL_CONVERSION: YES
+    CLANG_WARN_OBJC_ROOT_CLASS: YES_ERROR
+    CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER: YES
+    CLANG_WARN_RANGE_LOOP_ANALYSIS: YES
+    CLANG_WARN_STRICT_PROTOTYPES: YES
+    CLANG_WARN_SUSPICIOUS_MOVE: YES
+    CLANG_WARN_UNGUARDED_AVAILABILITY: YES_AGGRESSIVE
+    CLANG_WARN_UNREACHABLE_CODE: YES
+    CLANG_WARN__DUPLICATE_METHOD_MATCH: YES
+    ENABLE_STRICT_OBJC_MSGSEND: YES
+    GCC_C_LANGUAGE_STANDARD: gnu11
+    GCC_NO_COMMON_BLOCKS: YES
+    GCC_WARN_64_TO_32_BIT_CONVERSION: YES
+    GCC_WARN_ABOUT_RETURN_TYPE: YES_ERROR
+    GCC_WARN_UNDECLARED_SELECTOR: YES
+    GCC_WARN_UNINITIALIZED_AUTOS: YES_AGGRESSIVE
+    GCC_WARN_UNUSED_FUNCTION: YES
+    GCC_WARN_UNUSED_VARIABLE: YES
+    MACOSX_DEPLOYMENT_TARGET: "15.0"
+    MTL_FAST_MATH: YES
+    SDKROOT: macosx
+  configs:
+    Debug:
+      COPY_PHASE_STRIP: NO
+      DEBUG_INFORMATION_FORMAT: dwarf
+      ENABLE_TESTABILITY: YES
+      GCC_DYNAMIC_NO_PIC: NO
+      GCC_OPTIMIZATION_LEVEL: 0
+      GCC_PREPROCESSOR_DEFINITIONS:
+        - DEBUG=1
+        - "$(inherited)"
+      MTL_ENABLE_DEBUG_INFO: INCLUDE_SOURCE
+      ONLY_ACTIVE_ARCH: YES
+    Release:
+      COPY_PHASE_STRIP: NO
+      DEBUG_INFORMATION_FORMAT: dwarf-with-dsym
+      ENABLE_NS_ASSERTIONS: NO
+      MTL_ENABLE_DEBUG_INFO: NO
+
+targets:
+  KBPulse:
+    type: application
+    platform: macOS
+    sources:
+      - path: KBPulseApp
+        excludes:
+          - Info.plist
+      - path: KBPulse
+        includes:
+          - KBPAnimator.m
+          - KBPHapticActuator.m
+          - KBPPulseManager.m
+    dependencies:
+      - target: kbpulse-cli
+        embed: true
+        codeSign: true
+        copy:
+          destination: wrapper
+          subpath: Contents/Helpers
+    settings:
+      base:
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGN_STYLE: Automatic
+        CURRENT_PROJECT_VERSION: 1
+        ENABLE_HARDENED_RUNTIME: YES
+        INFOPLIST_FILE: KBPulseApp/Info.plist
+        MACOSX_DEPLOYMENT_TARGET: "15.0"
+        MARKETING_VERSION: "1.0"
+        PRODUCT_BUNDLE_IDENTIFIER: com.ethanrdoesmc.kbpulseapp
+        PRODUCT_NAME: KBPulse
+        SWIFT_EMIT_LOC_STRINGS: YES
+        SWIFT_OBJC_BRIDGING_HEADER: KBPulseApp/KBPulse-Bridging-Header.h
+        SWIFT_VERSION: "5.0"
+  kbpulse-cli:
+    type: tool
+    platform: macOS
+    sources:
+      - path: KBPulse
+        includes:
+          - main.swift
+          - KBPAnimator.m
+          - KBPPulseManager.m
+      - path: KBPulseApp
+        includes:
+          - Theme.swift
+          - ThemeTimeline.swift
+          - ThemeStore.swift
+          - ThemeLibrary.swift
+          - CLICommand.swift
+          - LEDEffects.swift
+    settings:
+      base:
+        CODE_SIGN_IDENTITY: Apple Development
+        "CODE_SIGN_IDENTITY[sdk=macosx*]": "-"
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: L5Z7N2J2TH
+        MACOSX_DEPLOYMENT_TARGET: "$(RECOMMENDED_MACOSX_DEPLOYMENT_TARGET)"
+        ENABLE_HARDENED_RUNTIME: YES
+        MARKETING_VERSION: "1.0"
+        PRODUCT_BUNDLE_IDENTIFIER: com.ethanrdoesmc.kbpulse
+        PRODUCT_NAME: kbpulse
+        SWIFT_OBJC_BRIDGING_HEADER: KBPulseApp/KBPulse-Bridging-Header.h
+        SWIFT_VERSION: "5.0"
+      configs:
+        Release:
+          PROVISIONING_PROFILE_SPECIFIER: ""
+  KBPulseAppTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: KBPulseAppTests
+    dependencies:
+      - target: KBPulse
+    settings:
+      base:
+        BUNDLE_LOADER: "$(TEST_HOST)"
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGN_STYLE: Automatic
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.ethanrdoesmc.kbpulseapptests
+        PRODUCT_NAME: KBPulseAppTests
+        SWIFT_INCLUDE_PATHS: "$(CONFIGURATION_TEMP_DIR)/KBPulse.build/Objects-normal/$(CURRENT_ARCH)"
+        SWIFT_VERSION: "5.0"
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/KBPulse.app/Contents/MacOS/KBPulse"
+
+schemes:
+  kbpulse:
+    build:
+      targets:
+        KBPulse: all
+        KBPulseAppTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - KBPulseAppTests
+    profile:
+      config: Release
+    analyze:
+      config: Debug
+    archive:
+      config: Release
+  kbpulse-cli:
+    build:
+      targets:
+        kbpulse-cli: all
+    run:
+      config: Debug
+  KBPulseAppTests:
+    build:
+      targets:
+        KBPulse: all
+        KBPulseAppTests: [test]
+    test:
+      config: Debug
+      targets:
+        - KBPulseAppTests

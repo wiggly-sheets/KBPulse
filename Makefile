@@ -57,6 +57,7 @@ help:
 		'  help                 List every target (default).' \
 		'  build                Build the app and the embedded CLI with xcodebuild.' \
 		'  test                 Run the changelog check and the Xcode test suite.' \
+		'  project              Regenerate KBPulse.xcodeproj from project.yml with XcodeGen.' \
 		'  verify               Check both bundles, the embedded CLI, the architecture,' \
 		'                       the version and the signature.' \
 		'  app                  Build both ad-hoc signed bundles into build/: KBPulse-arm64.app' \
@@ -93,6 +94,11 @@ build:
 		-configuration "$(CONFIGURATION)" \
 		-derivedDataPath "$(BUILD_DIR)/DerivedData" \
 		CODE_SIGNING_ALLOWED=NO build
+
+## project — regenerate the Xcode project
+
+project:
+	xcodegen generate
 
 ## test — the changelog check and the Xcode suite
 

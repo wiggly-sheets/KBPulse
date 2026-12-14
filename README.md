@@ -141,6 +141,8 @@ shasum -a 256 -c checksums.txt
 
 The private header files are already in the repository. Open `KBPulse.xcodeproj`, select the `kbpulse` scheme and press ⌘R.
 
+The Xcode project is generated from `project.yml` with [XcodeGen](https://github.com/yonaskolb/XcodeGen); the generated project is committed so a clone builds without the tool. Run `make project` (`brew install xcodegen`) after changing the project structure.
+
 ### Command line
 
 ```sh

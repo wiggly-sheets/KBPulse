@@ -3,315 +3,254 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 55;
+	objectVersion = 77;
 	objects = {
 
 /* Begin PBXBuildFile section */
-		4F9B00000000000000000001 /* KBPulseApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F9B0000000000000000000B /* KBPulseApp.swift */; };
-		4F9B00000000000000000002 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F9B0000000000000000000C /* AppState.swift */; };
-		4F9B00000000000000000003 /* Engine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F9B0000000000000000000D /* Engine.swift */; };
-		4F9B00000000000000000004 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F9B0000000000000000000E /* SettingsView.swift */; };
-		C0DEC0DE0000000000000060 /* WindowBehavior.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DEC0DE0000000000000061 /* WindowBehavior.swift */; };
-		26A83296EECE42149F37F45E /* HooksEditorSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2E0DBCBF4924B688BE767B4 /* HooksEditorSession.swift */; };
-		2CB2267122CD45DFBAB25C90 /* HookEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = E07B9FD122344316A8CF96FD /* HookEditor.swift */; };
-		80946D75C18E4A2FABD7844E /* HooksTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9076A73BCB124D2EBAD49A25 /* HooksTab.swift */; };
-		2521C89726A540068BE2491E /* CLIView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA51365698D6449DA7757FAC /* CLIView.swift */; };
-		4F9B00000000000000000005 /* HookStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F9B0000000000000000000F /* HookStore.swift */; };
-		4F9B0000000000000000001F /* ThemeStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F9B0000000000000000001C /* ThemeStore.swift */; };
-		4F9B00000000000000000040 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F9B00000000000000000041 /* Theme.swift */; };
-		4F9B00000000000000000059 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F9B00000000000000000041 /* Theme.swift */; };
-		4F9B0000000000000000005A /* ThemeStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F9B0000000000000000001C /* ThemeStore.swift */; };
-		4F9B0000000000000000005B /* ThemeLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F9B00000000000000000051 /* ThemeLibrary.swift */; };
-		4F9B0000000000000000005D /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F9B0000000000000000005C /* main.swift */; };
-		4F9B0000000000000000005F /* SystemVolumeClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F9B0000000000000000005E /* SystemVolumeClient.swift */; };
-		4F9B00000000000000000062 /* HapticPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F9B00000000000000000063 /* HapticPlayer.swift */; };
-		4F9B00000000000000000069 /* BundledThemes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F9B00000000000000000068 /* BundledThemes.swift */; };
-		4F9B00000000000000000064 /* KBPHapticActuator.m in Sources */ = {isa = PBXBuildFile; fileRef = 4F9B00000000000000000065 /* KBPHapticActuator.m */; };
-		4F9B00000000000000000052 /* ThemeLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F9B00000000000000000051 /* ThemeLibrary.swift */; };
-		4F9B00000000000000000054 /* ThemeEditorSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F9B00000000000000000053 /* ThemeEditorSession.swift */; };
-		7A3B79CF0E2E1C86604D9083 /* ThemesTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE2227E633B959D9B86A7588 /* ThemesTab.swift */; };
-		F507B7A5DE3BE73624FECDBE /* BundledThemesSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48C2582D5E2ABC95C9882724 /* BundledThemesSheet.swift */; };
-		23C8FD37CF8AE42F2B9CEA68 /* NewThemeSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77DCC61A13B6EBFB00591A18 /* NewThemeSheet.swift */; };
-		F37BC733E12AF6AEB2E63688 /* AnimationEditorCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = D781A70D85690FDE8457B1A6 /* AnimationEditorCard.swift */; };
-		A6FA3A8E60AA641F8AD7D6D5 /* ThemeIdentityCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E3B438932D948024B923DD2 /* ThemeIdentityCard.swift */; };
-		B6C57460FBAEBB70CB51620B /* ReactionCurveView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD58B0686676612E0EC13D8E /* ReactionCurveView.swift */; };
-		04A7A7A97D1026256A94C407 /* BrightnessCurveView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B435C04D20E074D5B4DEC828 /* BrightnessCurveView.swift */; };
-		40076EA48E58E148EC2B697D /* AnimationTimelineStrip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 954116C014F7CBBE709AD466 /* AnimationTimelineStrip.swift */; };
-		C93E617496CDA2F0D62D5FCA /* UnitSlider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B59A7F8328ECE8E3C7423F7 /* UnitSlider.swift */; };
-		2EB129F606057627DA1BD608 /* MillisecondField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B982F4027AA27551D7C893B /* MillisecondField.swift */; };
-		31165989BEB0AEB5301DD42A /* MillisecondSlider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C29C86C0F19F9C7745963AE /* MillisecondSlider.swift */; };
-		5FCB149010B00CAB1738C276 /* InlineIssue.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FD118EDF1A8A2DE0D7AEA48 /* InlineIssue.swift */; };
-		9E6E4C21C63FBEC4BC5BA0DD /* DetailSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D5FF1002688ED33B3262797 /* DetailSection.swift */; };
-		4F9B00000000000000000056 /* PreviewSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F9B00000000000000000055 /* PreviewSession.swift */; };
-		4F9B00000000000000000058 /* ThemeTimeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F9B00000000000000000057 /* ThemeTimeline.swift */; };
-		4F9B00000000000000000061 /* ThemeTimeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F9B00000000000000000057 /* ThemeTimeline.swift */; };
-		4F9B00000000000000000020 /* ReactiveEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F9B0000000000000000001D /* ReactiveEngine.swift */; };
-		4F9B00000000000000000006 /* KBPAnimator.m in Sources */ = {isa = PBXBuildFile; fileRef = 4FF354DC2720DAC400F7F65E /* KBPAnimator.m */; };
-		4F9B00000000000000000009 /* KBPPulseManager.m in Sources */ = {isa = PBXBuildFile; fileRef = 4FF354D72720D3B500F7F65E /* KBPPulseManager.m */; };
-		4F9B0000000000000000000A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4F9B00000000000000000011 /* Assets.xcassets */; };
-		4F9B00000000000000000A01 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 4F9B00000000000000000A02 /* AppIcon.icon */; };
-		4FF354D82720D3B500F7F65E /* KBPPulseManager.m in Sources */ = {isa = PBXBuildFile; fileRef = 4FF354D72720D3B500F7F65E /* KBPPulseManager.m */; };
-		4FF354DD2720DAC400F7F65E /* KBPAnimator.m in Sources */ = {isa = PBXBuildFile; fileRef = 4FF354DC2720DAC400F7F65E /* KBPAnimator.m */; };
-		4F9B00000000000000000026 /* CLISymlinkManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F9B00000000000000000025 /* CLISymlinkManager.swift */; };
-		2AE51D666F89075153AA5D4E /* CLICommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD9587C19FC9134CD8966B61 /* CLICommand.swift */; };
-		78D73319E9BEA2EA2345B536 /* CLICommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD9587C19FC9134CD8966B61 /* CLICommand.swift */; };
-		B1ED00000000000000000002 /* LEDEffects.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1ED00000000000000000001 /* LEDEffects.swift */; };
-		B1ED00000000000000000003 /* LEDEffects.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1ED00000000000000000001 /* LEDEffects.swift */; };
-		B1ED00000000000000000005 /* LEDEffectsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1ED00000000000000000004 /* LEDEffectsTests.swift */; };
-		07462BD03687EDDA6A3403B8 /* AgentMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49BCBCAA427398D8889A812F /* AgentMonitor.swift */; };
-		9956C14B64915C68D2C7C882 /* AgentHookRuntime.swift in Sources */ = {isa = PBXBuildFile; fileRef = 493B366651A62F2550960559 /* AgentHookRuntime.swift */; };
-		6D53FC538EF44A389BFF47D7 /* SystemEventRuntime.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0B98408AB084499A3DA8A9F /* SystemEventRuntime.swift */; };
-		C1D2E3F4A5B6C7D8E9F0A1B6 /* CoreAudio.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B8F9E3C1A2B3D4E5F6A7B8C9 /* CoreAudio.framework */; };
-		4F9B000000000000000000B2 /* ReactiveEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F9B000000000000000000B1 /* ReactiveEngineTests.swift */; };
-		4F9B000000000000000000B4 /* HookStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F9B000000000000000000B3 /* HookStoreTests.swift */; };
-		4F9B000000000000000000B6 /* AppStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F9B000000000000000000B5 /* AppStateTests.swift */; };
-		4F9B000000000000000000B8 /* ThemeCodecTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F9B000000000000000000B7 /* ThemeCodecTests.swift */; };
-		4F9B000000000000000000BA /* EditorSessionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F9B000000000000000000B9 /* EditorSessionTests.swift */; };
-		4F9B000000000000000000BC /* RuntimeLogicTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F9B000000000000000000BB /* RuntimeLogicTests.swift */; };
-		4F9B00000000000000000036 /* kbpulse in Embed CLI */ = {isa = PBXBuildFile; fileRef = 4FF354AB27209F3D00F7F65E /* kbpulse */; };
+		01D70F755121453B78EE92CD /* ThemeLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0810001532B3CE272E69FE33 /* ThemeLibrary.swift */; };
+		1E4A473A387A790B6C116E72 /* ReactiveEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0ACA610796323D26436DCE27 /* ReactiveEngine.swift */; };
+		1ED1BC1270873C7D1AA0EA39 /* SystemVolumeClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7853531648ADEF7D4B90ABEE /* SystemVolumeClient.swift */; };
+		2186AD31E67C89C42E275F76 /* AgentHookRuntime.swift in Sources */ = {isa = PBXBuildFile; fileRef = A16774E77BA636080E3071B1 /* AgentHookRuntime.swift */; };
+		23D4F6F67B90BFBB41D7A834 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = AD97D99AB3F37252C98C1442 /* AppIcon.icon */; };
+		26B4D16BFD31EADF240964EE /* ThemeTimeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD5A8162D3D06635C4F86CA8 /* ThemeTimeline.swift */; };
+		2F8902DBEBA95116FD41FF0E /* ThemeStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45F397F786EE3AC752AF4DAA /* ThemeStore.swift */; };
+		3DC8524739309D36B71297A6 /* CLICommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = 469F3932B8240C23B5FB6A4C /* CLICommand.swift */; };
+		3ED07083A9E4B5495A8AB767 /* kbpulse-cli in Embed Dependencies */ = {isa = PBXBuildFile; fileRef = E4DC72B30B2784FCA3B5543D /* kbpulse-cli */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		42586F8DA5AE410842878C99 /* InlineIssue.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D17D8CDD6A0125333DDE6F8 /* InlineIssue.swift */; };
+		4BBC506D4A9EF6894F7C9584 /* CLISymlinkManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4717D4590B1603ADAF5C0D88 /* CLISymlinkManager.swift */; };
+		4DB0768057F809F53F4196A5 /* HapticPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52BC04D47CED3A0CA341C609 /* HapticPlayer.swift */; };
+		513838FD49A017A6644BFBF6 /* CLIView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 573F3DE72D713BAFB9E003EF /* CLIView.swift */; };
+		55E45921F26ECCFFE60941F8 /* DetailSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC2E76335C420CE4AEB1529D /* DetailSection.swift */; };
+		5AE0014B6D8BFD5678766C14 /* RuntimeLogicTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FE0845A1F5A7E38016D1C89 /* RuntimeLogicTests.swift */; };
+		5B40A5FC9AADDCA19A1B899A /* HooksEditorSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 762A103FE5B73DFB8995AC54 /* HooksEditorSession.swift */; };
+		66AF10A86C5C214D9DB28D52 /* ThemeEditorSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB7BB9F6E172D97A59428A27 /* ThemeEditorSession.swift */; };
+		6C3321616DBF61679EC4DCE1 /* AgentMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2864787A30F2D0A7701F6F9 /* AgentMonitor.swift */; };
+		768B2AC1F28C028924360E66 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6A9C76C0EC0EA2DB6634942 /* AppState.swift */; };
+		7777A7B75748E2DD90852082 /* UnitSlider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7496A8922AA2D6AC5DB95620 /* UnitSlider.swift */; };
+		77C49038409D168A620452CD /* AppStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FECA5B8FAE7932F6F4168DE /* AppStateTests.swift */; };
+		7A9EBF75085190B0FE7599EB /* HooksTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9BAA22B065FB41DBDD65509 /* HooksTab.swift */; };
+		7B0F78C56698E95D79E2155F /* BrightnessCurveView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90A88FC9276E6D6434252CD1 /* BrightnessCurveView.swift */; };
+		7C5DCE3CEB08D3337CA4084D /* HookStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2878375779DD163B906E4D9E /* HookStoreTests.swift */; };
+		8999E281FF6B9C70F34B0CDB /* BundledThemes.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2C02E48EB130D9D6D741B77 /* BundledThemes.swift */; };
+		89CC57B9AA6EA1986EE9FF43 /* ReactiveEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A318D3476541B95E341C9405 /* ReactiveEngineTests.swift */; };
+		8B05CECF6BAF58F20DE63A42 /* EditorSessionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB233EB86F8096BF339C38C3 /* EditorSessionTests.swift */; };
+		8BC3567DC53875D0ACCE375A /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7FC37A84AD64779936CE1E7 /* main.swift */; };
+		8C11A955A9F599DA46588E83 /* AnimationEditorCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CAD51B5FE33EB412E4B2A98 /* AnimationEditorCard.swift */; };
+		958D42BA3DAC49CAB4B8BC15 /* NewThemeSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF421FF53FE2E4363794219A /* NewThemeSheet.swift */; };
+		9638C87192E544CD15BEB3D1 /* HookStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4623B0DDA30BB681CBCD987 /* HookStore.swift */; };
+		9C5491F6B2403A4E9F90CF8D /* KBPPulseManager.m in Sources */ = {isa = PBXBuildFile; fileRef = F48D09FC9E0653975111508D /* KBPPulseManager.m */; };
+		A26FE3B6A2343F4CED796D9C /* ThemeTimeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD5A8162D3D06635C4F86CA8 /* ThemeTimeline.swift */; };
+		A2914F83011356558818F4B5 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AF625B2043A23AF4058E9BF /* Theme.swift */; };
+		A63040981F069D88B5BDCCCB /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AF625B2043A23AF4058E9BF /* Theme.swift */; };
+		A921868ABEED509D539358FD /* LEDEffects.swift in Sources */ = {isa = PBXBuildFile; fileRef = EED7B336D7DD88BD5EF1B39F /* LEDEffects.swift */; };
+		A9C8968A28D91AF6B64573C7 /* CLICommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = 469F3932B8240C23B5FB6A4C /* CLICommand.swift */; };
+		B21E534A22CC0A19C9F464C3 /* KBPPulseManager.m in Sources */ = {isa = PBXBuildFile; fileRef = F48D09FC9E0653975111508D /* KBPPulseManager.m */; };
+		B39E3488357E39DE661EC4C0 /* BundledThemesSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = B629DF97B4FA8A5676A94C0F /* BundledThemesSheet.swift */; };
+		B4870FF40077E4D5C6101DE9 /* MillisecondField.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9547CE434B42ACAC3575543 /* MillisecondField.swift */; };
+		B6920A5EFFB749F5D984B375 /* ThemeIdentityCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7785E6250AD111D690005F16 /* ThemeIdentityCard.swift */; };
+		C0822953511B13394801756E /* Engine.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7F2B229AAB39FE3D2C5F75D /* Engine.swift */; };
+		C61C2EC7F15DE7F2A7B1EFA7 /* WindowBehavior.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9395BB9AD58627257EFBCD50 /* WindowBehavior.swift */; };
+		C84637FC9D6AD98D90F14116 /* SystemEventRuntime.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D83F76B45409748E06963CD /* SystemEventRuntime.swift */; };
+		C850B0E3D5C7C8164F8B29DD /* ThemesTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = F19AE68C08103E907C2D2613 /* ThemesTab.swift */; };
+		CFA9267628BE2DA78F0E5D41 /* KBPulseApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FA9C8F1D3674681BAE6A327 /* KBPulseApp.swift */; };
+		CFC0B084A7AA3C142AD1FE00 /* KBPAnimator.m in Sources */ = {isa = PBXBuildFile; fileRef = 3861806725D1F8CAE5EC53D7 /* KBPAnimator.m */; };
+		D08A51F1EE642D40E35342BC /* ThemeCodecTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77D5D16F28855ABBC2849AD0 /* ThemeCodecTests.swift */; };
+		D099996514A4F1077D3127E7 /* PreviewSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9248FA4EBE1ADB1F152EDBA2 /* PreviewSession.swift */; };
+		D1042D2493454359FFC9D634 /* HookEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7D5D0E34D50A3C881294E10 /* HookEditor.swift */; };
+		D5822A5839179D2E1695717F /* KBPAnimator.m in Sources */ = {isa = PBXBuildFile; fileRef = 3861806725D1F8CAE5EC53D7 /* KBPAnimator.m */; };
+		DBC79EF1B4ECCDA291815436 /* ThemeStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45F397F786EE3AC752AF4DAA /* ThemeStore.swift */; };
+		DFB5E535F14F1EB1B348D227 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28098F57E275B24D6F10E9B6 /* SettingsView.swift */; };
+		E03467090D4E32DE77A02C12 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E1B3A77E147FFEA189662CF6 /* Assets.xcassets */; };
+		E04420140EF644A43CBB2AFE /* KBPHapticActuator.m in Sources */ = {isa = PBXBuildFile; fileRef = C0880F1A3DFD24A901E4881B /* KBPHapticActuator.m */; };
+		E403A994C41F8021972A7C31 /* MillisecondSlider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 344E2CD084159AA53C0E07E0 /* MillisecondSlider.swift */; };
+		EBEFD24C1F096FAFE39BF365 /* AnimationTimelineStrip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 151E463433E56A33940D60CB /* AnimationTimelineStrip.swift */; };
+		ED96275B11B1FF0EAAEC5726 /* ReactionCurveView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5B5692DAC28B84CE11E73DC /* ReactionCurveView.swift */; };
+		EDF8DDDE15B96016658C402E /* LEDEffects.swift in Sources */ = {isa = PBXBuildFile; fileRef = EED7B336D7DD88BD5EF1B39F /* LEDEffects.swift */; };
+		EE13DF6B1AA9B01A4CF5E445 /* LEDEffectsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D636A3EA09BDC15D212982CE /* LEDEffectsTests.swift */; };
+		FAD6511981E905E5957EAFDF /* ThemeLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0810001532B3CE272E69FE33 /* ThemeLibrary.swift */; };
 /* End PBXBuildFile section */
 
-/* Begin PBXShellScriptBuildPhase section */
-/* End PBXShellScriptBuildPhase section */
-
 /* Begin PBXContainerItemProxy section */
-		4F9B0000000000000000002D /* PBXContainerItemProxy */ = {
+		B1E9EC8F03170577F16C0AD2 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = 4FF354A327209F3D00F7F65E /* Project object */;
+			containerPortal = C6D57FFAEB6335BD979A4E87 /* Project object */;
 			proxyType = 1;
-			remoteGlobalIDString = 4F9B00000000000000000017;
-			remoteInfo = kbpulse;
+			remoteGlobalIDString = 77A4BC7E3A7E9F65F0206FAA;
+			remoteInfo = "kbpulse-cli";
+		};
+		CAAF63750A15034A36412691 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = C6D57FFAEB6335BD979A4E87 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 848DAC995F7E80680853EE37;
+			remoteInfo = KBPulse;
 		};
 /* End PBXContainerItemProxy section */
 
-/* Begin PBXTargetDependency section */
-		4F9B00000000000000000022 /* kbpulse */ = {isa = PBXTargetDependency; target = 4FF354AA27209F3D00F7F65E /* kbpulse */; };
-		4F9B0000000000000000002E /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = 4F9B00000000000000000017 /* KBPulseApp */;
-			targetProxy = 4F9B0000000000000000002D /* PBXContainerItemProxy */;
-		};
-/* End PBXTargetDependency section */
-
 /* Begin PBXCopyFilesBuildPhase section */
-		4F9B00000000000000000035 /* Embed CLI */ = {
+		59F939BCC1976E59E7E7CC20 /* Embed Dependencies */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
-			dstPath = "Contents/Helpers";
+			dstPath = Contents/Helpers;
 			dstSubfolderSpec = 1;
 			files = (
-				4F9B00000000000000000036 /* kbpulse in Embed CLI */,
+				3ED07083A9E4B5495A8AB767 /* kbpulse-cli in Embed Dependencies */,
 			);
-			name = "Embed CLI";
+			name = "Embed Dependencies";
 			runOnlyForDeploymentPostprocessing = 0;
-		};
-		4FF354A927209F3D00F7F65E /* CopyFiles */ = {
-			isa = PBXCopyFilesBuildPhase;
-			buildActionMask = 2147483647;
-			dstPath = /usr/share/man/man1/;
-			dstSubfolderSpec = 0;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 1;
 		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		4F9B0000000000000000000B /* KBPulseApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KBPulseApp.swift; sourceTree = "<group>"; };
-		4F9B0000000000000000000C /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
-		4F9B0000000000000000000D /* Engine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Engine.swift; sourceTree = "<group>"; };
-		4F9B0000000000000000000E /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
-		C0DEC0DE0000000000000061 /* WindowBehavior.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowBehavior.swift; sourceTree = "<group>"; };
-		D2E0DBCBF4924B688BE767B4 /* HooksEditorSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HooksEditorSession.swift; sourceTree = "<group>"; };
-		E07B9FD122344316A8CF96FD /* HookEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HookEditor.swift; sourceTree = "<group>"; };
-		9076A73BCB124D2EBAD49A25 /* HooksTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HooksTab.swift; sourceTree = "<group>"; };
-		BA51365698D6449DA7757FAC /* CLIView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CLIView.swift; sourceTree = "<group>"; };
-		4F9B0000000000000000000F /* HookStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HookStore.swift; sourceTree = "<group>"; };
-		4F9B0000000000000000001C /* ThemeStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeStore.swift; sourceTree = "<group>"; };
-		4F9B00000000000000000041 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
-		4F9B00000000000000000051 /* ThemeLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeLibrary.swift; sourceTree = "<group>"; };
-		4F9B00000000000000000053 /* ThemeEditorSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeEditorSession.swift; sourceTree = "<group>"; };
-		FE2227E633B959D9B86A7588 /* ThemesTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemesTab.swift; sourceTree = "<group>"; };
-		48C2582D5E2ABC95C9882724 /* BundledThemesSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BundledThemesSheet.swift; sourceTree = "<group>"; };
-		77DCC61A13B6EBFB00591A18 /* NewThemeSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewThemeSheet.swift; sourceTree = "<group>"; };
-		D781A70D85690FDE8457B1A6 /* AnimationEditorCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnimationEditorCard.swift; sourceTree = "<group>"; };
-		5E3B438932D948024B923DD2 /* ThemeIdentityCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeIdentityCard.swift; sourceTree = "<group>"; };
-		FD58B0686676612E0EC13D8E /* ReactionCurveView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReactionCurveView.swift; sourceTree = "<group>"; };
-		B435C04D20E074D5B4DEC828 /* BrightnessCurveView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrightnessCurveView.swift; sourceTree = "<group>"; };
-		954116C014F7CBBE709AD466 /* AnimationTimelineStrip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnimationTimelineStrip.swift; sourceTree = "<group>"; };
-		9B59A7F8328ECE8E3C7423F7 /* UnitSlider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnitSlider.swift; sourceTree = "<group>"; };
-		0B982F4027AA27551D7C893B /* MillisecondField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MillisecondField.swift; sourceTree = "<group>"; };
-		2C29C86C0F19F9C7745963AE /* MillisecondSlider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MillisecondSlider.swift; sourceTree = "<group>"; };
-		9FD118EDF1A8A2DE0D7AEA48 /* InlineIssue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InlineIssue.swift; sourceTree = "<group>"; };
-		1D5FF1002688ED33B3262797 /* DetailSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DetailSection.swift; sourceTree = "<group>"; };
-		4F9B00000000000000000055 /* PreviewSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreviewSession.swift; sourceTree = "<group>"; };
-		4F9B00000000000000000057 /* ThemeTimeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeTimeline.swift; sourceTree = "<group>"; };
-		4F9B0000000000000000005E /* SystemVolumeClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemVolumeClient.swift; sourceTree = "<group>"; };
-		4F9B00000000000000000063 /* HapticPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HapticPlayer.swift; sourceTree = "<group>"; };
-		4F9B00000000000000000068 /* BundledThemes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BundledThemes.swift; sourceTree = "<group>"; };
-		4F9B00000000000000000067 /* KBPHapticActuator.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = KBPHapticActuator.h; sourceTree = "<group>"; };
-		4F9B00000000000000000065 /* KBPHapticActuator.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = KBPHapticActuator.m; sourceTree = "<group>"; };
-		4F9B0000000000000000001D /* ReactiveEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReactiveEngine.swift; sourceTree = "<group>"; };
-		4F9B00000000000000000025 /* CLISymlinkManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CLISymlinkManager.swift; sourceTree = "<group>"; };
-		BD9587C19FC9134CD8966B61 /* CLICommand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CLICommand.swift; sourceTree = "<group>"; };
-		B1ED00000000000000000001 /* LEDEffects.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LEDEffects.swift; sourceTree = "<group>"; };
-		B1ED00000000000000000004 /* LEDEffectsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LEDEffectsTests.swift; sourceTree = "<group>"; };
-		F0B98408AB084499A3DA8A9F /* SystemEventRuntime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemEventRuntime.swift; sourceTree = "<group>"; };
-		49BCBCAA427398D8889A812F /* AgentMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentMonitor.swift; sourceTree = "<group>"; };
-		493B366651A62F2550960559 /* AgentHookRuntime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentHookRuntime.swift; sourceTree = "<group>"; };
-		4F9B00000000000000000010 /* KBPulse-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "KBPulse-Bridging-Header.h"; sourceTree = "<group>"; };
-		4F9B00000000000000000011 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		4F9B00000000000000000A02 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AppIcon.icon; sourceTree = "<group>"; };
-		4F9B00000000000000000012 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		4F9B00000000000000000013 /* KBPulse.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = KBPulse.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		4FF354AB27209F3D00F7F65E /* kbpulse */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = kbpulse; sourceTree = BUILT_PRODUCTS_DIR; };
-		4F9B0000000000000000005C /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
-		4FF354D52720D20200F7F65E /* KeyboardBrightnessClient.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = KeyboardBrightnessClient.h; sourceTree = "<group>"; };
-		4FF354D62720D3B500F7F65E /* KBPPulseManager.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = KBPPulseManager.h; sourceTree = "<group>"; };
-		4FF354D72720D3B500F7F65E /* KBPPulseManager.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = KBPPulseManager.m; sourceTree = "<group>"; };
-		4FF354D92720D3DF00F7F65E /* OSDManager.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = OSDManager.h; sourceTree = "<group>"; };
-		4FF354DB2720DAC400F7F65E /* KBPAnimator.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = KBPAnimator.h; sourceTree = "<group>"; };
-		4FF354DC2720DAC400F7F65E /* KBPAnimator.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = KBPAnimator.m; sourceTree = "<group>"; };
-		4FF355912722124900F7F65E /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
-		4FF355922722124900F7F65E /* LICENSE */ = {isa = PBXFileReference; lastKnownFileType = text; path = LICENSE; sourceTree = "<group>"; };
-		4FF3559427221FBA00F7F65E /* LOGO.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = LOGO.png; sourceTree = "<group>"; };
-		B8F9E3C1A2B3D4E5F6A7B8C9 /* CoreAudio.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = /System/Library/Frameworks/CoreAudio.framework; sourceTree = "<absolute>"; };
-		4F9B000000000000000000B1 /* ReactiveEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReactiveEngineTests.swift; sourceTree = "<group>"; };
-		4F9B000000000000000000B3 /* HookStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HookStoreTests.swift; sourceTree = "<group>"; };
-		4F9B000000000000000000B5 /* AppStateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStateTests.swift; sourceTree = "<group>"; };
-		4F9B000000000000000000B7 /* ThemeCodecTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeCodecTests.swift; sourceTree = "<group>"; };
-		4F9B000000000000000000B9 /* EditorSessionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorSessionTests.swift; sourceTree = "<group>"; };
-		4F9B000000000000000000BB /* RuntimeLogicTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuntimeLogicTests.swift; sourceTree = "<group>"; };
-		4F9B00000000000000000029 /* KBPulseAppTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = KBPulseAppTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		0810001532B3CE272E69FE33 /* ThemeLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeLibrary.swift; sourceTree = "<group>"; };
+		0ACA610796323D26436DCE27 /* ReactiveEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReactiveEngine.swift; sourceTree = "<group>"; };
+		0D83F76B45409748E06963CD /* SystemEventRuntime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemEventRuntime.swift; sourceTree = "<group>"; };
+		0FA9C8F1D3674681BAE6A327 /* KBPulseApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KBPulseApp.swift; sourceTree = "<group>"; };
+		0FE0845A1F5A7E38016D1C89 /* RuntimeLogicTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuntimeLogicTests.swift; sourceTree = "<group>"; };
+		151E463433E56A33940D60CB /* AnimationTimelineStrip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnimationTimelineStrip.swift; sourceTree = "<group>"; };
+		28098F57E275B24D6F10E9B6 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		2878375779DD163B906E4D9E /* HookStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HookStoreTests.swift; sourceTree = "<group>"; };
+		344E2CD084159AA53C0E07E0 /* MillisecondSlider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MillisecondSlider.swift; sourceTree = "<group>"; };
+		3861806725D1F8CAE5EC53D7 /* KBPAnimator.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = KBPAnimator.m; sourceTree = "<group>"; };
+		45F397F786EE3AC752AF4DAA /* ThemeStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeStore.swift; sourceTree = "<group>"; };
+		469F3932B8240C23B5FB6A4C /* CLICommand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CLICommand.swift; sourceTree = "<group>"; };
+		4717D4590B1603ADAF5C0D88 /* CLISymlinkManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CLISymlinkManager.swift; sourceTree = "<group>"; };
+		4CAD51B5FE33EB412E4B2A98 /* AnimationEditorCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnimationEditorCard.swift; sourceTree = "<group>"; };
+		52BC04D47CED3A0CA341C609 /* HapticPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HapticPlayer.swift; sourceTree = "<group>"; };
+		573F3DE72D713BAFB9E003EF /* CLIView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CLIView.swift; sourceTree = "<group>"; };
+		6D17D8CDD6A0125333DDE6F8 /* InlineIssue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InlineIssue.swift; sourceTree = "<group>"; };
+		7496A8922AA2D6AC5DB95620 /* UnitSlider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnitSlider.swift; sourceTree = "<group>"; };
+		762A103FE5B73DFB8995AC54 /* HooksEditorSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HooksEditorSession.swift; sourceTree = "<group>"; };
+		7785E6250AD111D690005F16 /* ThemeIdentityCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeIdentityCard.swift; sourceTree = "<group>"; };
+		77D5D16F28855ABBC2849AD0 /* ThemeCodecTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeCodecTests.swift; sourceTree = "<group>"; };
+		7853531648ADEF7D4B90ABEE /* SystemVolumeClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemVolumeClient.swift; sourceTree = "<group>"; };
+		7AF625B2043A23AF4058E9BF /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		8FECA5B8FAE7932F6F4168DE /* AppStateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStateTests.swift; sourceTree = "<group>"; };
+		90A88FC9276E6D6434252CD1 /* BrightnessCurveView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrightnessCurveView.swift; sourceTree = "<group>"; };
+		9248FA4EBE1ADB1F152EDBA2 /* PreviewSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreviewSession.swift; sourceTree = "<group>"; };
+		9395BB9AD58627257EFBCD50 /* WindowBehavior.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowBehavior.swift; sourceTree = "<group>"; };
+		A16774E77BA636080E3071B1 /* AgentHookRuntime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentHookRuntime.swift; sourceTree = "<group>"; };
+		A2864787A30F2D0A7701F6F9 /* AgentMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentMonitor.swift; sourceTree = "<group>"; };
+		A318D3476541B95E341C9405 /* ReactiveEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReactiveEngineTests.swift; sourceTree = "<group>"; };
+		A9547CE434B42ACAC3575543 /* MillisecondField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MillisecondField.swift; sourceTree = "<group>"; };
+		AD97D99AB3F37252C98C1442 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = AppIcon.icon; sourceTree = "<group>"; };
+		B629DF97B4FA8A5676A94C0F /* BundledThemesSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BundledThemesSheet.swift; sourceTree = "<group>"; };
+		B7D5D0E34D50A3C881294E10 /* HookEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HookEditor.swift; sourceTree = "<group>"; };
+		BD5A8162D3D06635C4F86CA8 /* ThemeTimeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeTimeline.swift; sourceTree = "<group>"; };
+		C0880F1A3DFD24A901E4881B /* KBPHapticActuator.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = KBPHapticActuator.m; sourceTree = "<group>"; };
+		C4623B0DDA30BB681CBCD987 /* HookStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HookStore.swift; sourceTree = "<group>"; };
+		CB7BB9F6E172D97A59428A27 /* ThemeEditorSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeEditorSession.swift; sourceTree = "<group>"; };
+		D0F14ACD85DABB22D770B3C8 /* KBPulse.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = KBPulse.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		D2C02E48EB130D9D6D741B77 /* BundledThemes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BundledThemes.swift; sourceTree = "<group>"; };
+		D636A3EA09BDC15D212982CE /* LEDEffectsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LEDEffectsTests.swift; sourceTree = "<group>"; };
+		D6B1427E4CAC69674787B32C /* KBPulseAppTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = KBPulseAppTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		D7F2B229AAB39FE3D2C5F75D /* Engine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Engine.swift; sourceTree = "<group>"; };
+		D7FC37A84AD64779936CE1E7 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
+		DB233EB86F8096BF339C38C3 /* EditorSessionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorSessionTests.swift; sourceTree = "<group>"; };
+		DC2E76335C420CE4AEB1529D /* DetailSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DetailSection.swift; sourceTree = "<group>"; };
+		E1B3A77E147FFEA189662CF6 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		E4DC72B30B2784FCA3B5543D /* kbpulse-cli */ = {isa = PBXFileReference; includeInIndex = 0; path = "kbpulse-cli"; sourceTree = BUILT_PRODUCTS_DIR; };
+		E6A9C76C0EC0EA2DB6634942 /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
+		EBFEC4EADA718D2F222BAC6E /* KBPulse-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "KBPulse-Bridging-Header.h"; sourceTree = "<group>"; };
+		EED7B336D7DD88BD5EF1B39F /* LEDEffects.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LEDEffects.swift; sourceTree = "<group>"; };
+		EF421FF53FE2E4363794219A /* NewThemeSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewThemeSheet.swift; sourceTree = "<group>"; };
+		F19AE68C08103E907C2D2613 /* ThemesTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemesTab.swift; sourceTree = "<group>"; };
+		F48D09FC9E0653975111508D /* KBPPulseManager.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = KBPPulseManager.m; sourceTree = "<group>"; };
+		F5B5692DAC28B84CE11E73DC /* ReactionCurveView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReactionCurveView.swift; sourceTree = "<group>"; };
+		F9BAA22B065FB41DBDD65509 /* HooksTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HooksTab.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
-/* Begin PBXFrameworksBuildPhase section */
-		4FF354A827209F3D00F7F65E /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		4F9B00000000000000000015 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				C1D2E3F4A5B6C7D8E9F0A1B6 /* CoreAudio.framework in Frameworks */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-/* End PBXFrameworksBuildPhase section */
-
-/* Begin PBXFrameworksBuildPhase (test target) */
-		4F9B0000000000000000002C /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-
 /* Begin PBXGroup section */
-		4FF354A227209F3D00F7F65E = {
+		3C9D234833BA97FB835D0F79 /* KBPulse */ = {
 			isa = PBXGroup;
 			children = (
-				4FF355922722124900F7F65E /* LICENSE */,
-				4FF3559427221FBA00F7F65E /* LOGO.png */,
-				4FF355912722124900F7F65E /* README.md */,
-				4FF354AD27209F3D00F7F65E /* KBPulse */,
-				4F9B00000000000000000018 /* KBPulseApp */,
-				4F9B0000000000000000002A /* KBPulseAppTests */,
-				4FF354AC27209F3D00F7F65E /* Products */,
-			);
-			sourceTree = "<group>";
-		};
-		4FF354AC27209F3D00F7F65E /* Products */ = {
-			isa = PBXGroup;
-			children = (
-				4FF354AB27209F3D00F7F65E /* KBPulse */,
-				4F9B00000000000000000013 /* KBPulseApp.app */,
-				4F9B00000000000000000029 /* KBPulseAppTests.xctest */,
-			);
-			name = Products;
-			sourceTree = "<group>";
-		};
-		4FF354AD27209F3D00F7F65E /* KBPulse */ = {
-			isa = PBXGroup;
-			children = (
-				4F9B0000000000000000005C /* main.swift */,
-				4FF354DB2720DAC400F7F65E /* KBPAnimator.h */,
-				4FF354DC2720DAC400F7F65E /* KBPAnimator.m */,
-				4FF354D62720D3B500F7F65E /* KBPPulseManager.h */,
-				4FF354D72720D3B500F7F65E /* KBPPulseManager.m */,
-				4F9B00000000000000000067 /* KBPHapticActuator.h */,
-				4F9B00000000000000000065 /* KBPHapticActuator.m */,
-				4FF354D52720D20200F7F65E /* KeyboardBrightnessClient.h */,
-				4FF354D92720D3DF00F7F65E /* OSDManager.h */,
+				3861806725D1F8CAE5EC53D7 /* KBPAnimator.m */,
+				C0880F1A3DFD24A901E4881B /* KBPHapticActuator.m */,
+				F48D09FC9E0653975111508D /* KBPPulseManager.m */,
+				D7FC37A84AD64779936CE1E7 /* main.swift */,
 			);
 			path = KBPulse;
 			sourceTree = "<group>";
 		};
-		4F9B00000000000000000018 /* KBPulseApp */ = {
+		D6918B65B7AA8353EE5BE307 = {
 			isa = PBXGroup;
 			children = (
-				4F9B0000000000000000000B /* KBPulseApp.swift */,
-				4F9B0000000000000000000C /* AppState.swift */,
-				4F9B0000000000000000000D /* Engine.swift */,
-				4F9B0000000000000000000E /* SettingsView.swift */,
-				C0DEC0DE0000000000000061 /* WindowBehavior.swift */,
-				D2E0DBCBF4924B688BE767B4 /* HooksEditorSession.swift */,
-				E07B9FD122344316A8CF96FD /* HookEditor.swift */,
-				9076A73BCB124D2EBAD49A25 /* HooksTab.swift */,
-				BA51365698D6449DA7757FAC /* CLIView.swift */,
-				4F9B0000000000000000000F /* HookStore.swift */,
-				4F9B0000000000000000001C /* ThemeStore.swift */,
-				4F9B00000000000000000041 /* Theme.swift */,
-				4F9B00000000000000000051 /* ThemeLibrary.swift */,
-				4F9B00000000000000000053 /* ThemeEditorSession.swift */,
-				FE2227E633B959D9B86A7588 /* ThemesTab.swift */,
-				48C2582D5E2ABC95C9882724 /* BundledThemesSheet.swift */,
-				77DCC61A13B6EBFB00591A18 /* NewThemeSheet.swift */,
-				D781A70D85690FDE8457B1A6 /* AnimationEditorCard.swift */,
-				5E3B438932D948024B923DD2 /* ThemeIdentityCard.swift */,
-				FD58B0686676612E0EC13D8E /* ReactionCurveView.swift */,
-				B435C04D20E074D5B4DEC828 /* BrightnessCurveView.swift */,
-				954116C014F7CBBE709AD466 /* AnimationTimelineStrip.swift */,
-				9B59A7F8328ECE8E3C7423F7 /* UnitSlider.swift */,
-				0B982F4027AA27551D7C893B /* MillisecondField.swift */,
-				2C29C86C0F19F9C7745963AE /* MillisecondSlider.swift */,
-				9FD118EDF1A8A2DE0D7AEA48 /* InlineIssue.swift */,
-				1D5FF1002688ED33B3262797 /* DetailSection.swift */,
-				4F9B00000000000000000055 /* PreviewSession.swift */,
-				4F9B00000000000000000057 /* ThemeTimeline.swift */,
-				4F9B0000000000000000001D /* ReactiveEngine.swift */,
-				4F9B00000000000000000010 /* KBPulse-Bridging-Header.h */,
-				4F9B00000000000000000011 /* Assets.xcassets */,
-				4F9B00000000000000000A02 /* AppIcon.icon */,
-				4F9B00000000000000000012 /* Info.plist */,
-				4F9B00000000000000000025 /* CLISymlinkManager.swift */,
-				BD9587C19FC9134CD8966B61 /* CLICommand.swift */,
-				B1ED00000000000000000001 /* LEDEffects.swift */,
-				F0B98408AB084499A3DA8A9F /* SystemEventRuntime.swift */,
-				49BCBCAA427398D8889A812F /* AgentMonitor.swift */,
-				493B366651A62F2550960559 /* AgentHookRuntime.swift */,
-		4F9B0000000000000000005E /* SystemVolumeClient.swift */,
-		4F9B00000000000000000063 /* HapticPlayer.swift */,
-		4F9B00000000000000000068 /* BundledThemes.swift */,
+				3C9D234833BA97FB835D0F79 /* KBPulse */,
+				F723574F901FA754DF1FF6DC /* KBPulseApp */,
+				FC8E056E984F925AC871CA61 /* KBPulseAppTests */,
+				EFBF084028C962CA522B7925 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		EFBF084028C962CA522B7925 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				E4DC72B30B2784FCA3B5543D /* kbpulse-cli */,
+				D0F14ACD85DABB22D770B3C8 /* KBPulse.app */,
+				D6B1427E4CAC69674787B32C /* KBPulseAppTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		F723574F901FA754DF1FF6DC /* KBPulseApp */ = {
+			isa = PBXGroup;
+			children = (
+				A16774E77BA636080E3071B1 /* AgentHookRuntime.swift */,
+				A2864787A30F2D0A7701F6F9 /* AgentMonitor.swift */,
+				4CAD51B5FE33EB412E4B2A98 /* AnimationEditorCard.swift */,
+				151E463433E56A33940D60CB /* AnimationTimelineStrip.swift */,
+				AD97D99AB3F37252C98C1442 /* AppIcon.icon */,
+				E6A9C76C0EC0EA2DB6634942 /* AppState.swift */,
+				E1B3A77E147FFEA189662CF6 /* Assets.xcassets */,
+				90A88FC9276E6D6434252CD1 /* BrightnessCurveView.swift */,
+				D2C02E48EB130D9D6D741B77 /* BundledThemes.swift */,
+				B629DF97B4FA8A5676A94C0F /* BundledThemesSheet.swift */,
+				469F3932B8240C23B5FB6A4C /* CLICommand.swift */,
+				4717D4590B1603ADAF5C0D88 /* CLISymlinkManager.swift */,
+				573F3DE72D713BAFB9E003EF /* CLIView.swift */,
+				DC2E76335C420CE4AEB1529D /* DetailSection.swift */,
+				D7F2B229AAB39FE3D2C5F75D /* Engine.swift */,
+				52BC04D47CED3A0CA341C609 /* HapticPlayer.swift */,
+				B7D5D0E34D50A3C881294E10 /* HookEditor.swift */,
+				762A103FE5B73DFB8995AC54 /* HooksEditorSession.swift */,
+				F9BAA22B065FB41DBDD65509 /* HooksTab.swift */,
+				C4623B0DDA30BB681CBCD987 /* HookStore.swift */,
+				6D17D8CDD6A0125333DDE6F8 /* InlineIssue.swift */,
+				EBFEC4EADA718D2F222BAC6E /* KBPulse-Bridging-Header.h */,
+				0FA9C8F1D3674681BAE6A327 /* KBPulseApp.swift */,
+				EED7B336D7DD88BD5EF1B39F /* LEDEffects.swift */,
+				A9547CE434B42ACAC3575543 /* MillisecondField.swift */,
+				344E2CD084159AA53C0E07E0 /* MillisecondSlider.swift */,
+				EF421FF53FE2E4363794219A /* NewThemeSheet.swift */,
+				9248FA4EBE1ADB1F152EDBA2 /* PreviewSession.swift */,
+				F5B5692DAC28B84CE11E73DC /* ReactionCurveView.swift */,
+				0ACA610796323D26436DCE27 /* ReactiveEngine.swift */,
+				28098F57E275B24D6F10E9B6 /* SettingsView.swift */,
+				0D83F76B45409748E06963CD /* SystemEventRuntime.swift */,
+				7853531648ADEF7D4B90ABEE /* SystemVolumeClient.swift */,
+				7AF625B2043A23AF4058E9BF /* Theme.swift */,
+				CB7BB9F6E172D97A59428A27 /* ThemeEditorSession.swift */,
+				7785E6250AD111D690005F16 /* ThemeIdentityCard.swift */,
+				0810001532B3CE272E69FE33 /* ThemeLibrary.swift */,
+				F19AE68C08103E907C2D2613 /* ThemesTab.swift */,
+				45F397F786EE3AC752AF4DAA /* ThemeStore.swift */,
+				BD5A8162D3D06635C4F86CA8 /* ThemeTimeline.swift */,
+				7496A8922AA2D6AC5DB95620 /* UnitSlider.swift */,
+				9395BB9AD58627257EFBCD50 /* WindowBehavior.swift */,
 			);
 			path = KBPulseApp;
 			sourceTree = "<group>";
 		};
-		4F9B0000000000000000002A /* KBPulseAppTests */ = {
+		FC8E056E984F925AC871CA61 /* KBPulseAppTests */ = {
 			isa = PBXGroup;
 			children = (
-				4F9B000000000000000000B1 /* ReactiveEngineTests.swift */,
-				B1ED00000000000000000004 /* LEDEffectsTests.swift */,
-				4F9B000000000000000000B3 /* HookStoreTests.swift */,
-				4F9B000000000000000000B5 /* AppStateTests.swift */,
-				4F9B000000000000000000B7 /* ThemeCodecTests.swift */,
-				4F9B000000000000000000B9 /* EditorSessionTests.swift */,
-				4F9B000000000000000000BB /* RuntimeLogicTests.swift */,
+				8FECA5B8FAE7932F6F4168DE /* AppStateTests.swift */,
+				DB233EB86F8096BF339C38C3 /* EditorSessionTests.swift */,
+				2878375779DD163B906E4D9E /* HookStoreTests.swift */,
+				D636A3EA09BDC15D212982CE /* LEDEffectsTests.swift */,
+				A318D3476541B95E341C9405 /* ReactiveEngineTests.swift */,
+				0FE0845A1F5A7E38016D1C89 /* RuntimeLogicTests.swift */,
+				77D5D16F28855ABBC2849AD0 /* ThemeCodecTests.swift */,
 			);
 			path = KBPulseAppTests;
 			sourceTree = "<group>";
@@ -319,270 +258,212 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		4FF354AA27209F3D00F7F65E /* KBPulse */ = {
+		77A4BC7E3A7E9F65F0206FAA /* kbpulse-cli */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 4FF354B227209F3D00F7F65E /* Build configuration list for PBXNativeTarget "KBPulse" */;
+			buildConfigurationList = 8D0690DFBBF5A3F3D82D9649 /* Build configuration list for PBXNativeTarget "kbpulse-cli" */;
 			buildPhases = (
-				4FF354A727209F3D00F7F65E /* Sources */,
-				4FF354A827209F3D00F7F65E /* Frameworks */,
-				4FF354A927209F3D00F7F65E /* CopyFiles */,
+				62DAF2884C1EA89C9371245D /* Sources */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 			);
-			name = kbpulse-cli;
-			productName = kbpulse;
-			productReference = 4FF354AB27209F3D00F7F65E /* kbpulse */;
+			name = "kbpulse-cli";
+			packageProductDependencies = (
+			);
+			productName = "kbpulse-cli";
+			productReference = E4DC72B30B2784FCA3B5543D /* kbpulse-cli */;
 			productType = "com.apple.product-type.tool";
 		};
-		4F9B00000000000000000017 /* KBPulse */ = {
+		848DAC995F7E80680853EE37 /* KBPulse */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 4F9B0000000000000000001B /* Build configuration list for PBXNativeTarget "KBPulse" */;
+			buildConfigurationList = 571A7FA03E3E932C5471C519 /* Build configuration list for PBXNativeTarget "KBPulse" */;
 			buildPhases = (
-				4F9B00000000000000000014 /* Sources */,
-				4F9B00000000000000000015 /* Frameworks */,
-				4F9B00000000000000000016 /* Resources */,
-				4F9B00000000000000000035 /* Embed CLI */,
+				7F4AC512199B241C0DC2EE1E /* Sources */,
+				266245E1B469D690347BDBF6 /* Resources */,
+				59F939BCC1976E59E7E7CC20 /* Embed Dependencies */,
 			);
 			buildRules = (
 			);
 			dependencies = (
-				4F9B00000000000000000022 /* KBPulse */,
+				E5F3A7F29EDAE0CBEBAAB66E /* PBXTargetDependency */,
 			);
 			name = KBPulse;
+			packageProductDependencies = (
+			);
 			productName = KBPulse;
-			productReference = 4F9B00000000000000000013 /* KBPulseApp.app */;
+			productReference = D0F14ACD85DABB22D770B3C8 /* KBPulse.app */;
 			productType = "com.apple.product-type.application";
 		};
-		4F9B0000000000000000002F /* KBPulseAppTests */ = {
+		A4F446C02D6779CCB83EB273 /* KBPulseAppTests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 4F9B00000000000000000033 /* Build configuration list for PBXNativeTarget "KBPulseAppTests" */;
+			buildConfigurationList = A2F3103B12DEB7B24F5CCB0E /* Build configuration list for PBXNativeTarget "KBPulseAppTests" */;
 			buildPhases = (
-				4F9B0000000000000000002B /* Sources */,
-				4F9B0000000000000000002C /* Frameworks */,
+				6D0194A218CF9F00DC58EA96 /* Sources */,
 			);
 			buildRules = (
 			);
 			dependencies = (
-				4F9B0000000000000000002E /* PBXTargetDependency */,
+				F4927F45977E77F56B8B4283 /* PBXTargetDependency */,
 			);
 			name = KBPulseAppTests;
+			packageProductDependencies = (
+			);
 			productName = KBPulseAppTests;
-			productReference = 4F9B00000000000000000029 /* KBPulseAppTests.xctest */;
+			productReference = D6B1427E4CAC69674787B32C /* KBPulseAppTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
-		4FF354A327209F3D00F7F65E /* Project object */ = {
+		C6D57FFAEB6335BD979A4E87 /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
-				BuildIndependentTargetsInParallel = 1;
-				LastUpgradeCheck = 1300;
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
 				TargetAttributes = {
-					4FF354AA27209F3D00F7F65E = {
-						CreatedOnToolsVersion = 13.0;
+					77A4BC7E3A7E9F65F0206FAA = {
+						DevelopmentTeam = L5Z7N2J2TH;
+						ProvisioningStyle = Automatic;
 					};
-					4F9B00000000000000000017 = {
-						CreatedOnToolsVersion = 27.2;
+					848DAC995F7E80680853EE37 = {
+						ProvisioningStyle = Automatic;
 					};
-					4F9B0000000000000000002F = {
-						CreatedOnToolsVersion = 27.2;
-						TestTargetID = 4F9B00000000000000000017;
+					A4F446C02D6779CCB83EB273 = {
+						ProvisioningStyle = Automatic;
 					};
 				};
 			};
-			buildConfigurationList = 4FF354A627209F3D00F7F65E /* Build configuration list for PBXProject "KBPulse" */;
-			compatibilityVersion = "Xcode 13.0";
+			buildConfigurationList = 39939ABD4A8931C4722B2A33 /* Build configuration list for PBXProject "KBPulse" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
-				en,
 				Base,
+				en,
 			);
-			mainGroup = 4FF354A227209F3D00F7F65E;
-			productRefGroup = 4FF354AC27209F3D00F7F65E /* Products */;
+			mainGroup = D6918B65B7AA8353EE5BE307;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = EFBF084028C962CA522B7925 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				4FF354AA27209F3D00F7F65E /* KBPulse */,
-				4F9B00000000000000000017 /* KBPulseApp */,
-				4F9B0000000000000000002F /* KBPulseAppTests */,
+				848DAC995F7E80680853EE37 /* KBPulse */,
+				77A4BC7E3A7E9F65F0206FAA /* kbpulse-cli */,
+				A4F446C02D6779CCB83EB273 /* KBPulseAppTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		4F9B00000000000000000016 /* Resources */ = {
+		266245E1B469D690347BDBF6 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				4F9B0000000000000000000A /* Assets.xcassets in Resources */,
-				4F9B00000000000000000A01 /* AppIcon.icon in Resources */,
+				23D4F6F67B90BFBB41D7A834 /* AppIcon.icon in Resources */,
+				E03467090D4E32DE77A02C12 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		4FF354A727209F3D00F7F65E /* Sources */ = {
+		62DAF2884C1EA89C9371245D /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				4F9B0000000000000000005D /* main.swift in Sources */,
-				4F9B00000000000000000059 /* Theme.swift in Sources */,
-				4F9B00000000000000000061 /* ThemeTimeline.swift in Sources */,
-				4F9B0000000000000000005A /* ThemeStore.swift in Sources */,
-				4F9B0000000000000000005B /* ThemeLibrary.swift in Sources */,
-				78D73319E9BEA2EA2345B536 /* CLICommand.swift in Sources */,
-				B1ED00000000000000000003 /* LEDEffects.swift in Sources */,
-				4FF354D82720D3B500F7F65E /* KBPPulseManager.m in Sources */,
-				4FF354DD2720DAC400F7F65E /* KBPAnimator.m in Sources */,
+				3DC8524739309D36B71297A6 /* CLICommand.swift in Sources */,
+				D5822A5839179D2E1695717F /* KBPAnimator.m in Sources */,
+				9C5491F6B2403A4E9F90CF8D /* KBPPulseManager.m in Sources */,
+				A921868ABEED509D539358FD /* LEDEffects.swift in Sources */,
+				A63040981F069D88B5BDCCCB /* Theme.swift in Sources */,
+				FAD6511981E905E5957EAFDF /* ThemeLibrary.swift in Sources */,
+				DBC79EF1B4ECCDA291815436 /* ThemeStore.swift in Sources */,
+				26B4D16BFD31EADF240964EE /* ThemeTimeline.swift in Sources */,
+				8BC3567DC53875D0ACCE375A /* main.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		4F9B00000000000000000014 /* Sources */ = {
+		6D0194A218CF9F00DC58EA96 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				4F9B00000000000000000001 /* KBPulseApp.swift in Sources */,
-				4F9B00000000000000000002 /* AppState.swift in Sources */,
-				4F9B00000000000000000003 /* Engine.swift in Sources */,
-				4F9B00000000000000000004 /* SettingsView.swift in Sources */,
-				C0DEC0DE0000000000000060 /* WindowBehavior.swift in Sources */,
-				26A83296EECE42149F37F45E /* HooksEditorSession.swift in Sources */,
-				2CB2267122CD45DFBAB25C90 /* HookEditor.swift in Sources */,
-				80946D75C18E4A2FABD7844E /* HooksTab.swift in Sources */,
-				2521C89726A540068BE2491E /* CLIView.swift in Sources */,
-				4F9B00000000000000000005 /* HookStore.swift in Sources */,
-				4F9B0000000000000000001F /* ThemeStore.swift in Sources */,
-				4F9B00000000000000000040 /* Theme.swift in Sources */,
-				4F9B00000000000000000052 /* ThemeLibrary.swift in Sources */,
-				4F9B00000000000000000054 /* ThemeEditorSession.swift in Sources */,
-				7A3B79CF0E2E1C86604D9083 /* ThemesTab.swift in Sources */,
-				F507B7A5DE3BE73624FECDBE /* BundledThemesSheet.swift in Sources */,
-				23C8FD37CF8AE42F2B9CEA68 /* NewThemeSheet.swift in Sources */,
-				F37BC733E12AF6AEB2E63688 /* AnimationEditorCard.swift in Sources */,
-				A6FA3A8E60AA641F8AD7D6D5 /* ThemeIdentityCard.swift in Sources */,
-				B6C57460FBAEBB70CB51620B /* ReactionCurveView.swift in Sources */,
-				04A7A7A97D1026256A94C407 /* BrightnessCurveView.swift in Sources */,
-				40076EA48E58E148EC2B697D /* AnimationTimelineStrip.swift in Sources */,
-				C93E617496CDA2F0D62D5FCA /* UnitSlider.swift in Sources */,
-				2EB129F606057627DA1BD608 /* MillisecondField.swift in Sources */,
-				31165989BEB0AEB5301DD42A /* MillisecondSlider.swift in Sources */,
-				5FCB149010B00CAB1738C276 /* InlineIssue.swift in Sources */,
-				9E6E4C21C63FBEC4BC5BA0DD /* DetailSection.swift in Sources */,
-				4F9B00000000000000000056 /* PreviewSession.swift in Sources */,
-				4F9B00000000000000000058 /* ThemeTimeline.swift in Sources */,
-				4F9B00000000000000000020 /* ReactiveEngine.swift in Sources */,
-				4F9B00000000000000000026 /* CLISymlinkManager.swift in Sources */,
-				2AE51D666F89075153AA5D4E /* CLICommand.swift in Sources */,
-				B1ED00000000000000000002 /* LEDEffects.swift in Sources */,
-				6D53FC538EF44A389BFF47D7 /* SystemEventRuntime.swift in Sources */,
-				07462BD03687EDDA6A3403B8 /* AgentMonitor.swift in Sources */,
-				9956C14B64915C68D2C7C882 /* AgentHookRuntime.swift in Sources */,
-				4F9B0000000000000000005F /* SystemVolumeClient.swift in Sources */,
-				4F9B00000000000000000062 /* HapticPlayer.swift in Sources */,
-				4F9B00000000000000000069 /* BundledThemes.swift in Sources */,
-				4F9B00000000000000000064 /* KBPHapticActuator.m in Sources */,
-				4F9B00000000000000000009 /* KBPPulseManager.m in Sources */,
-				4F9B00000000000000000006 /* KBPAnimator.m in Sources */,
+				77C49038409D168A620452CD /* AppStateTests.swift in Sources */,
+				8B05CECF6BAF58F20DE63A42 /* EditorSessionTests.swift in Sources */,
+				7C5DCE3CEB08D3337CA4084D /* HookStoreTests.swift in Sources */,
+				EE13DF6B1AA9B01A4CF5E445 /* LEDEffectsTests.swift in Sources */,
+				89CC57B9AA6EA1986EE9FF43 /* ReactiveEngineTests.swift in Sources */,
+				5AE0014B6D8BFD5678766C14 /* RuntimeLogicTests.swift in Sources */,
+				D08A51F1EE642D40E35342BC /* ThemeCodecTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		4F9B0000000000000000002B /* Sources */ = {
+		7F4AC512199B241C0DC2EE1E /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				4F9B000000000000000000B2 /* ReactiveEngineTests.swift in Sources */,
-				B1ED00000000000000000005 /* LEDEffectsTests.swift in Sources */,
-				4F9B000000000000000000B4 /* HookStoreTests.swift in Sources */,
-				4F9B000000000000000000B6 /* AppStateTests.swift in Sources */,
-				4F9B000000000000000000B8 /* ThemeCodecTests.swift in Sources */,
-				4F9B000000000000000000BA /* EditorSessionTests.swift in Sources */,
-				4F9B000000000000000000BC /* RuntimeLogicTests.swift in Sources */,
+				2186AD31E67C89C42E275F76 /* AgentHookRuntime.swift in Sources */,
+				6C3321616DBF61679EC4DCE1 /* AgentMonitor.swift in Sources */,
+				8C11A955A9F599DA46588E83 /* AnimationEditorCard.swift in Sources */,
+				EBEFD24C1F096FAFE39BF365 /* AnimationTimelineStrip.swift in Sources */,
+				768B2AC1F28C028924360E66 /* AppState.swift in Sources */,
+				7B0F78C56698E95D79E2155F /* BrightnessCurveView.swift in Sources */,
+				8999E281FF6B9C70F34B0CDB /* BundledThemes.swift in Sources */,
+				B39E3488357E39DE661EC4C0 /* BundledThemesSheet.swift in Sources */,
+				A9C8968A28D91AF6B64573C7 /* CLICommand.swift in Sources */,
+				4BBC506D4A9EF6894F7C9584 /* CLISymlinkManager.swift in Sources */,
+				513838FD49A017A6644BFBF6 /* CLIView.swift in Sources */,
+				55E45921F26ECCFFE60941F8 /* DetailSection.swift in Sources */,
+				C0822953511B13394801756E /* Engine.swift in Sources */,
+				4DB0768057F809F53F4196A5 /* HapticPlayer.swift in Sources */,
+				D1042D2493454359FFC9D634 /* HookEditor.swift in Sources */,
+				9638C87192E544CD15BEB3D1 /* HookStore.swift in Sources */,
+				5B40A5FC9AADDCA19A1B899A /* HooksEditorSession.swift in Sources */,
+				7A9EBF75085190B0FE7599EB /* HooksTab.swift in Sources */,
+				42586F8DA5AE410842878C99 /* InlineIssue.swift in Sources */,
+				CFC0B084A7AA3C142AD1FE00 /* KBPAnimator.m in Sources */,
+				E04420140EF644A43CBB2AFE /* KBPHapticActuator.m in Sources */,
+				B21E534A22CC0A19C9F464C3 /* KBPPulseManager.m in Sources */,
+				CFA9267628BE2DA78F0E5D41 /* KBPulseApp.swift in Sources */,
+				EDF8DDDE15B96016658C402E /* LEDEffects.swift in Sources */,
+				B4870FF40077E4D5C6101DE9 /* MillisecondField.swift in Sources */,
+				E403A994C41F8021972A7C31 /* MillisecondSlider.swift in Sources */,
+				958D42BA3DAC49CAB4B8BC15 /* NewThemeSheet.swift in Sources */,
+				D099996514A4F1077D3127E7 /* PreviewSession.swift in Sources */,
+				ED96275B11B1FF0EAAEC5726 /* ReactionCurveView.swift in Sources */,
+				1E4A473A387A790B6C116E72 /* ReactiveEngine.swift in Sources */,
+				DFB5E535F14F1EB1B348D227 /* SettingsView.swift in Sources */,
+				C84637FC9D6AD98D90F14116 /* SystemEventRuntime.swift in Sources */,
+				1ED1BC1270873C7D1AA0EA39 /* SystemVolumeClient.swift in Sources */,
+				A2914F83011356558818F4B5 /* Theme.swift in Sources */,
+				66AF10A86C5C214D9DB28D52 /* ThemeEditorSession.swift in Sources */,
+				B6920A5EFFB749F5D984B375 /* ThemeIdentityCard.swift in Sources */,
+				01D70F755121453B78EE92CD /* ThemeLibrary.swift in Sources */,
+				2F8902DBEBA95116FD41FF0E /* ThemeStore.swift in Sources */,
+				A26FE3B6A2343F4CED796D9C /* ThemeTimeline.swift in Sources */,
+				C850B0E3D5C7C8164F8B29DD /* ThemesTab.swift in Sources */,
+				7777A7B75748E2DD90852082 /* UnitSlider.swift in Sources */,
+				C61C2EC7F15DE7F2A7B1EFA7 /* WindowBehavior.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
+/* Begin PBXTargetDependency section */
+		E5F3A7F29EDAE0CBEBAAB66E /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 77A4BC7E3A7E9F65F0206FAA /* kbpulse-cli */;
+			targetProxy = B1E9EC8F03170577F16C0AD2 /* PBXContainerItemProxy */;
+		};
+		F4927F45977E77F56B8B4283 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 848DAC995F7E80680853EE37 /* KBPulse */;
+			targetProxy = CAAF63750A15034A36412691 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
 /* Begin XCBuildConfiguration section */
-		4F9B00000000000000000019 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CODE_SIGN_IDENTITY = "-";
-				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "-";
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				ENABLE_HARDENED_RUNTIME = YES;
-				INFOPLIST_FILE = KBPulseApp/Info.plist;
-				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.ethanrdoesmc.kbpulseapp;
-				PRODUCT_NAME = KBPulse;
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_OBJC_BRIDGING_HEADER = "KBPulseApp/KBPulse-Bridging-Header.h";
-				SWIFT_VERSION = 5.0;
-			};
-			name = Debug;
-		};
-		4F9B0000000000000000001A /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CODE_SIGN_IDENTITY = "-";
-				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "-";
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				ENABLE_HARDENED_RUNTIME = YES;
-				INFOPLIST_FILE = KBPulseApp/Info.plist;
-				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.ethanrdoesmc.kbpulseapp;
-				PRODUCT_NAME = KBPulse;
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_OBJC_BRIDGING_HEADER = "KBPulseApp/KBPulse-Bridging-Header.h";
-				SWIFT_VERSION = 5.0;
-			};
-			name = Release;
-		};
-		4F9B00000000000000000031 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				BUNDLE_LOADER = "$(TEST_HOST)";
-				CODE_SIGN_IDENTITY = "-";
-				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "-";
-				CODE_SIGN_STYLE = Automatic;
-				GENERATE_INFOPLIST_FILE = YES;
-				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.ethanrdoesmc.kbpulseapptests;
-				PRODUCT_NAME = KBPulseAppTests;
-				SWIFT_INCLUDE_PATHS = "$(CONFIGURATION_TEMP_DIR)/KBPulse.build/Objects-normal/$(CURRENT_ARCH)";
-				SWIFT_VERSION = 5.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/KBPulse.app/Contents/MacOS/KBPulse";
-			};
-			name = Debug;
-		};
-		4F9B00000000000000000032 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				BUNDLE_LOADER = "$(TEST_HOST)";
-				CODE_SIGN_IDENTITY = "-";
-				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "-";
-				CODE_SIGN_STYLE = Automatic;
-				GENERATE_INFOPLIST_FILE = YES;
-				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.ethanrdoesmc.kbpulseapptests;
-				PRODUCT_NAME = KBPulseAppTests;
-				SWIFT_INCLUDE_PATHS = "$(CONFIGURATION_TEMP_DIR)/KBPulse.build/Objects-normal/$(CURRENT_ARCH)";
-				SWIFT_VERSION = 5.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/KBPulse.app/Contents/MacOS/KBPulse";
-			};
-			name = Release;
-		};
-		4FF354B027209F3D00F7F65E /* Debug */ = {
+		1713D0F9F8E3F5B0B3127870 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -633,15 +514,19 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				MACOSX_DEPLOYMENT_TARGET = 11.3;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
 			};
 			name = Debug;
 		};
-		4FF354B127209F3D00F7F65E /* Release */ = {
+		66C838BC59444B22199CB209 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -686,41 +571,155 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				MACOSX_DEPLOYMENT_TARGET = 11.3;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
 			};
 			name = Release;
 		};
-		4FF354B327209F3D00F7F65E /* Debug */ = {
+		6A7A98501F73FF313800DAE0 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.ethanrdoesmc.kbpulseapptests;
+				PRODUCT_NAME = KBPulseAppTests;
+				SDKROOT = macosx;
+				SWIFT_INCLUDE_PATHS = "$(CONFIGURATION_TEMP_DIR)/KBPulse.build/Objects-normal/$(CURRENT_ARCH)";
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/KBPulse.app/Contents/MacOS/KBPulse";
+			};
+			name = Debug;
+		};
+		8080A29081A5072F4CA88B30 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.ethanrdoesmc.kbpulseapptests;
+				PRODUCT_NAME = KBPulseAppTests;
+				SDKROOT = macosx;
+				SWIFT_INCLUDE_PATHS = "$(CONFIGURATION_TEMP_DIR)/KBPulse.build/Objects-normal/$(CURRENT_ARCH)";
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/KBPulse.app/Contents/MacOS/KBPulse";
+			};
+			name = Release;
+		};
+		8481321ECAAEF58640C544E6 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_IDENTITY = "Apple Development";
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "-";
 				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
 				DEVELOPMENT_TEAM = L5Z7N2J2TH;
 				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = KBPulseApp/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
 				MACOSX_DEPLOYMENT_TARGET = "$(RECOMMENDED_MACOSX_DEPLOYMENT_TARGET)";
+				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.ethanrdoesmc.kbpulse;
 				PRODUCT_NAME = kbpulse;
+				SDKROOT = macosx;
 				SWIFT_OBJC_BRIDGING_HEADER = "KBPulseApp/KBPulse-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
 			};
 			name = Debug;
 		};
-		4FF354B427209F3D00F7F65E /* Release */ = {
+		C7D71CD9CA7E04C01BA89650 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = KBPulseApp/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ethanrdoesmc.kbpulseapp;
+				PRODUCT_NAME = KBPulse;
+				SDKROOT = macosx;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = "KBPulseApp/KBPulse-Bridging-Header.h";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		DDFBFE64002D721E6D883E75 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = KBPulseApp/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ethanrdoesmc.kbpulseapp;
+				PRODUCT_NAME = KBPulse;
+				SDKROOT = macosx;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = "KBPulseApp/KBPulse-Bridging-Header.h";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		F4BFEFAEC9AD40F25E440B64 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_IDENTITY = "Apple Development";
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "-";
 				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
 				DEVELOPMENT_TEAM = L5Z7N2J2TH;
 				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = KBPulseApp/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
 				MACOSX_DEPLOYMENT_TARGET = "$(RECOMMENDED_MACOSX_DEPLOYMENT_TARGET)";
+				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.ethanrdoesmc.kbpulse;
 				PRODUCT_NAME = kbpulse;
 				PROVISIONING_PROFILE_SPECIFIER = "";
+				SDKROOT = macosx;
 				SWIFT_OBJC_BRIDGING_HEADER = "KBPulseApp/KBPulse-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
 			};
@@ -729,43 +728,43 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		4FF354A627209F3D00F7F65E /* Build configuration list for PBXProject "KBPulse" */ = {
+		39939ABD4A8931C4722B2A33 /* Build configuration list for PBXProject "KBPulse" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				4FF354B027209F3D00F7F65E /* Debug */,
-				4FF354B127209F3D00F7F65E /* Release */,
+				1713D0F9F8E3F5B0B3127870 /* Debug */,
+				66C838BC59444B22199CB209 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
+			defaultConfigurationName = Debug;
 		};
-		4FF354B227209F3D00F7F65E /* Build configuration list for PBXNativeTarget "KBPulse" */ = {
+		571A7FA03E3E932C5471C519 /* Build configuration list for PBXNativeTarget "KBPulse" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				4FF354B327209F3D00F7F65E /* Debug */,
-				4FF354B427209F3D00F7F65E /* Release */,
+				DDFBFE64002D721E6D883E75 /* Debug */,
+				C7D71CD9CA7E04C01BA89650 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
+			defaultConfigurationName = Debug;
 		};
-		4F9B0000000000000000001B /* Build configuration list for PBXNativeTarget "KBPulseApp" */ = {
+		8D0690DFBBF5A3F3D82D9649 /* Build configuration list for PBXNativeTarget "kbpulse-cli" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				4F9B00000000000000000019 /* Debug */,
-				4F9B0000000000000000001A /* Release */,
+				8481321ECAAEF58640C544E6 /* Debug */,
+				F4BFEFAEC9AD40F25E440B64 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
+			defaultConfigurationName = Debug;
 		};
-		4F9B00000000000000000033 /* Build configuration list for PBXNativeTarget "KBPulseAppTests" */ = {
+		A2F3103B12DEB7B24F5CCB0E /* Build configuration list for PBXNativeTarget "KBPulseAppTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				4F9B00000000000000000031 /* Debug */,
-				4F9B00000000000000000032 /* Release */,
+				6A7A98501F73FF313800DAE0 /* Debug */,
+				8080A29081A5072F4CA88B30 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
+			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
 	};
-	rootObject = 4FF354A327209F3D00F7F65E /* Project object */;
+	rootObject = C6D57FFAEB6335BD979A4E87 /* Project object */;
 }

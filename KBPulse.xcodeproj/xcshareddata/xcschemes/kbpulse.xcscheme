@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Scheme
-   LastUpgradeVersion = "2720"
+   LastUpgradeVersion = "1600"
    version = "1.7">
    <BuildAction
       parallelizeBuildables = "YES"
       buildImplicitDependencies = "YES"
-      buildArchitectures = "Automatic">
+      buildArchitectures = "Automatic"
+      runPostActionsOnFailure = "NO">
       <BuildActionEntries>
          <BuildActionEntry
             buildForTesting = "YES"
@@ -15,7 +16,7 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "4F9B00000000000000000017"
+               BlueprintIdentifier = "848DAC995F7E80680853EE37"
                BuildableName = "KBPulse.app"
                BlueprintName = "KBPulse"
                ReferencedContainer = "container:KBPulse.xcodeproj">
@@ -26,10 +27,10 @@
             buildForRunning = "NO"
             buildForProfiling = "NO"
             buildForArchiving = "NO"
-            buildForAnalyzing = "YES">
+            buildForAnalyzing = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "4F9B0000000000000000002F"
+               BlueprintIdentifier = "A4F446C02D6779CCB83EB273"
                BuildableName = "KBPulseAppTests.xctest"
                BlueprintName = "KBPulseAppTests"
                ReferencedContainer = "container:KBPulse.xcodeproj">
@@ -42,19 +43,31 @@
       selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB"
       selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
       shouldUseLaunchSchemeArgsEnv = "YES"
-      shouldAutocreateTestPlan = "YES">
+      onlyGenerateCoverageForSpecifiedTargets = "NO">
+      <MacroExpansion>
+         <BuildableReference
+            BuildableIdentifier = "primary"
+            BlueprintIdentifier = "848DAC995F7E80680853EE37"
+            BuildableName = "KBPulse.app"
+            BlueprintName = "KBPulse"
+            ReferencedContainer = "container:KBPulse.xcodeproj">
+         </BuildableReference>
+      </MacroExpansion>
       <Testables>
          <TestableReference
-            skipped = "NO">
+            skipped = "NO"
+            parallelizable = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "4F9B0000000000000000002F"
+               BlueprintIdentifier = "A4F446C02D6779CCB83EB273"
                BuildableName = "KBPulseAppTests.xctest"
                BlueprintName = "KBPulseAppTests"
                ReferencedContainer = "container:KBPulse.xcodeproj">
             </BuildableReference>
          </TestableReference>
       </Testables>
+      <CommandLineArguments>
+      </CommandLineArguments>
    </TestAction>
    <LaunchAction
       buildConfiguration = "Debug"
@@ -65,19 +78,19 @@
       ignoresPersistentStateOnLaunch = "NO"
       debugDocumentVersioning = "YES"
       debugServiceExtension = "internal"
-      allowLocationSimulation = "YES"
-      viewDebuggingEnabled = "No"
-      queueDebuggingEnabled = "No">
+      allowLocationSimulation = "YES">
       <BuildableProductRunnable
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "4F9B00000000000000000017"
+            BlueprintIdentifier = "848DAC995F7E80680853EE37"
             BuildableName = "KBPulse.app"
             BlueprintName = "KBPulse"
             ReferencedContainer = "container:KBPulse.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
+      <CommandLineArguments>
+      </CommandLineArguments>
    </LaunchAction>
    <ProfileAction
       buildConfiguration = "Release"
@@ -89,12 +102,14 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "4F9B00000000000000000017"
+            BlueprintIdentifier = "848DAC995F7E80680853EE37"
             BuildableName = "KBPulse.app"
             BlueprintName = "KBPulse"
             ReferencedContainer = "container:KBPulse.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
+      <CommandLineArguments>
+      </CommandLineArguments>
    </ProfileAction>
    <AnalyzeAction
       buildConfiguration = "Debug">

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The Xcode project is generated from `project.yml` with XcodeGen; `make project` refreshes it.
+
 ## [1.0.0] - 2026-12-01
 
 ### Added
