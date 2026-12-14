@@ -9,7 +9,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- The Xcode project is generated from `project.yml` with XcodeGen; `make project` refreshes it.
 - The build is Swift Package Manager only; the Xcode project and `make project` are gone. `make test` runs `swift test`.
 
 ## [1.0.0] - 2026-12-01

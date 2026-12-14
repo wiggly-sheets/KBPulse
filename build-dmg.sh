@@ -57,8 +57,8 @@ SWIFT_CONFIG=()
 if [ "$CONFIGURATION" = "Release" ]; then
 	SWIFT_CONFIG=(-c release)
 fi
-swift build --package-path "$PROJECT_ROOT" "${SWIFT_CONFIG[@]}" --arch "$ARCH"
-BIN_PATH="$(swift build --package-path "$PROJECT_ROOT" "${SWIFT_CONFIG[@]}" --arch "$ARCH" --show-bin-path)"
+swift build --package-path "$PROJECT_ROOT" "${SWIFT_CONFIG[@]+"${SWIFT_CONFIG[@]}"}" --arch "$ARCH"
+BIN_PATH="$(swift build --package-path "$PROJECT_ROOT" "${SWIFT_CONFIG[@]+"${SWIFT_CONFIG[@]}"}" --arch "$ARCH" --show-bin-path)"
 
 APP_BINARY="$BIN_PATH/$APP_NAME"
 CLI_BINARY="$BIN_PATH/KBPulseCLI"

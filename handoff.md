@@ -43,8 +43,7 @@ App restores user-selected keyboard settings (auto-brightness, idle-dim time, br
 
 ```bash
 # Build both targets
-xcodebuild -project KBPulse.xcodeproj -scheme KBPulseApp -configuration Debug build CODE_SIGNING_ALLOWED=NO
-xcodebuild -project KBPulse.xcodeproj -scheme KBPulse -configuration Debug build CODE_SIGNING_ALLOWED=NO
+swift build
 
 # Create DMG
 ./build-dmg.sh release
