@@ -8,6 +8,7 @@
 
 import AppKit
 import Foundation
+import KBPulseEngine
 
 private let bundleIdentifier = "com.ethanrdoesmc.kbpulseapp"
 

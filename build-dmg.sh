@@ -42,64 +42,56 @@ if [[ -z "$ARCH" ]]; then
 fi
 
 PROJECT_ROOT="$(cd "$(dirname "$0")" && pwd)"
-PROJECT_FILE="$PROJECT_ROOT/KBPulse.xcodeproj"
-DERIVED_DATA="$PROJECT_ROOT/build/DerivedData-$ARCH"
 APP_NAME="KBPulse"
-PRODUCTS_DIR="$DERIVED_DATA/Build/Products/$CONFIGURATION"
 APP_BUNDLE="$PROJECT_ROOT/build/$APP_NAME-$ARCH.app"
 DMG_PATH="$PROJECT_ROOT/build/$APP_NAME-$ARCH.dmg"
 
 echo "=== KBPulse Build Script ==="
 echo "Building $APP_NAME ($CONFIGURATION, $ARCH)…"
 
-# Pick whichever shared scheme builds the app. The project has been renamed
-# more than once, so accept both capitalisations instead of hard-coding one.
-SCHEMES=$(xcodebuild -list -project "$PROJECT_FILE" 2>/dev/null \
-	| sed -n '/Schemes:/,$p' | tail -n +2 | sed 's/^[[:space:]]*//')
-if printf '%s\n' "$SCHEMES" | grep -qx "KBPulse"; then
-	SCHEME="KBPulse"
-elif printf '%s\n' "$SCHEMES" | grep -qx "kbpulse"; then
-	SCHEME="kbpulse"
-else
-	echo "Error: no KBPulse app scheme found in the project." >&2
+# SwiftPM builds the app and the embedded CLI. The CLI product is named
+# KBPulseCLI because a lowercase kbpulse product collides with the app
+# product on the case-insensitive filesystem; the bundle copy below takes
+# the runtime name kbpulse. Build first: --show-bin-path does not build.
+SWIFT_CONFIG=()
+if [ "$CONFIGURATION" = "Release" ]; then
+	SWIFT_CONFIG=(-c release)
+fi
+swift build --package-path "$PROJECT_ROOT" "${SWIFT_CONFIG[@]}" --arch "$ARCH"
+BIN_PATH="$(swift build --package-path "$PROJECT_ROOT" "${SWIFT_CONFIG[@]}" --arch "$ARCH" --show-bin-path)"
+
+APP_BINARY="$BIN_PATH/$APP_NAME"
+CLI_BINARY="$BIN_PATH/KBPulseCLI"
+if [ ! -x "$APP_BINARY" ]; then
+	echo "Error: built app executable not found at $APP_BINARY" >&2
+	exit 1
+fi
+if [ ! -x "$CLI_BINARY" ]; then
+	echo "Error: built kbpulse CLI not found at $CLI_BINARY" >&2
 	exit 1
 fi
 
-# The Makefile stamps a release version through these two variables. A local
-# build without them keeps MARKETING_VERSION from the Xcode project.
-VERSION_FLAGS=""
+# Assemble the bundle by hand: binaries, the static Info.plist with the
+# release version stamped in when the Makefile names one, and the compiled
+# asset catalog and icon.
+rm -rf "$APP_BUNDLE"
+mkdir -p "$APP_BUNDLE/Contents/MacOS" "$APP_BUNDLE/Contents/Helpers" "$APP_BUNDLE/Contents/Resources"
+cp "$APP_BINARY" "$APP_BUNDLE/Contents/MacOS/$APP_NAME"
+cp "$CLI_BINARY" "$APP_BUNDLE/Contents/Helpers/kbpulse"
+cp "$PROJECT_ROOT/KBPulseApp/Info.plist" "$APP_BUNDLE/Contents/Info.plist"
 if [ -n "${MARKETING_VERSION:-}" ]; then
-	VERSION_FLAGS="$VERSION_FLAGS MARKETING_VERSION=$MARKETING_VERSION"
+	/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $MARKETING_VERSION" "$APP_BUNDLE/Contents/Info.plist"
 fi
 if [ -n "${CURRENT_PROJECT_VERSION:-}" ]; then
-	VERSION_FLAGS="$VERSION_FLAGS CURRENT_PROJECT_VERSION=$CURRENT_PROJECT_VERSION"
+	/usr/libexec/PlistBuddy -c "Set :CFBundleVersion $CURRENT_PROJECT_VERSION" "$APP_BUNDLE/Contents/Info.plist"
 fi
-
-# The app target depends on the CLI target and embeds the resulting binary in
-# Contents/Helpers. Let xcodebuild's exit status decide success.
-xcodebuild -project "$PROJECT_FILE" \
-	-scheme "$SCHEME" \
-	-configuration "$CONFIGURATION" \
-	-derivedDataPath "$DERIVED_DATA" \
-	ARCHS="$ARCH" \
-	ONLY_ACTIVE_ARCH=NO \
-	CODE_SIGNING_ALLOWED=NO \
-	$VERSION_FLAGS \
-	build
-
-ACTUAL_APP="$PRODUCTS_DIR/$APP_NAME.app"
-if [ ! -d "$ACTUAL_APP" ]; then
-	echo "Error: built app bundle not found at $ACTUAL_APP" >&2
-	exit 1
-fi
-if [ ! -x "$ACTUAL_APP/Contents/Helpers/kbpulse" ]; then
-	echo "Error: kbpulse CLI was not embedded in the app bundle." >&2
-	exit 1
-fi
-
-rm -rf "$APP_BUNDLE"
-mkdir -p "$(dirname "$APP_BUNDLE")"
-cp -R "$ACTUAL_APP" "$APP_BUNDLE"
+printf 'APPL????' > "$APP_BUNDLE/Contents/PkgInfo"
+xcrun actool "$PROJECT_ROOT/KBPulseApp/Assets.xcassets" "$PROJECT_ROOT/KBPulseApp/AppIcon.icon" \
+	--compile "$APP_BUNDLE/Contents/Resources" \
+	--output-partial-info-plist "$APP_BUNDLE/Contents/Resources/actool-partial.plist" \
+	--platform macosx --minimum-deployment-target 15.0 --target-device mac \
+	--app-icon AppIcon --include-all-app-icons > /dev/null
+rm -f "$APP_BUNDLE/Contents/Resources/actool-partial.plist"
 echo "App bundle: $APP_BUNDLE"
 
 # The runner may build every slice of the machine, so check the slice the app
@@ -120,7 +112,7 @@ echo "Architecture: $APP_ARCHS (app and kbpulse)"
 
 # Ad-hoc sign the bundle, including the embedded CLI helper, so the copy in
 # /Applications is a valid target for the system.
-codesign --force --deep --sign - "$APP_BUNDLE"
+codesign --force --deep --sign - --options runtime "$APP_BUNDLE"
 codesign --verify --deep --strict "$APP_BUNDLE"
 echo "Signed ad-hoc: $APP_BUNDLE"
 

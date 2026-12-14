@@ -7,6 +7,7 @@
 //
 
 import Foundation
+import KBPulseEngine
 
 protocol PreviewPlayer {
     func play(theme: Theme)

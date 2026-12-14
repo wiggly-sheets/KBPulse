@@ -108,7 +108,7 @@ make run
 `make run` builds the app and the embedded `kbpulse` CLI, signs the bundle ad-hoc, installs the slice of this machine into `/Applications` and launches it.
 
 ```sh
-make test      # changelog check and the Xcode test suite
+make test      # changelog check and the test suite
 make verify    # both bundles, their embedded CLIs, version and signature
 make app       # build/KBPulse-arm64.app and build/KBPulse-x86_64.app
 ```
@@ -134,14 +134,11 @@ shasum -a 256 -c checksums.txt
 
 ### Requirements
 
-- macOS with Xcode
-- Xcode command-line tools
+- macOS 15 or later with Xcode command-line tools
 
-### Xcode
+### Swift Package Manager
 
-The private header files are already in the repository. Open `KBPulse.xcodeproj`, select the `kbpulse` scheme and press ⌘R.
-
-The Xcode project is generated from `project.yml` with [XcodeGen](https://github.com/yonaskolb/XcodeGen); the generated project is committed so a clone builds without the tool. Run `make project` (`brew install xcodegen`) after changing the project structure.
+The build is Swift Package Manager only; there is no Xcode project. Open `Package.swift` in Xcode if you want an IDE. The private header files are already in the repository.
 
 ### Command line
 

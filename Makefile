@@ -5,9 +5,6 @@
 SHELL := /bin/bash
 
 APP_NAME    := KBPulse
-PROJECT     := KBPulse.xcodeproj
-SCHEME      ?= kbpulse
-TEST_SCHEME := KBPulseAppTests
 CONFIGURATION ?= Release
 BUILD_DIR   := build
 ARCH_ARM    := arm64
@@ -38,7 +35,7 @@ endif
 REMOTE ?= origin
 
 # The version comes from the command line: `make release VERSION=1.2.3`.
-# A local build without it keeps MARKETING_VERSION from the Xcode project.
+# A local build without it keeps the version stamped in KBPulseApp/Info.plist.
 VERSION ?=
 BUILD_NUMBER ?= $(shell git rev-list --count HEAD 2>/dev/null || echo 1)
 
@@ -55,9 +52,8 @@ help:
 		'KBPulse — build targets.' \
 		'' \
 		'  help                 List every target (default).' \
-		'  build                Build the app and the embedded CLI with xcodebuild.' \
-		'  test                 Run the changelog check and the Xcode test suite.' \
-		'  project              Regenerate KBPulse.xcodeproj from project.yml with XcodeGen.' \
+		'  build                Build the app and the embedded CLI with SwiftPM.' \
+		'  test                 Run the changelog check and the test suite.' \
 		'  verify               Check both bundles, the embedded CLI, the architecture,' \
 		'                       the version and the signature.' \
 		'  app                  Build both ad-hoc signed bundles into build/: KBPulse-arm64.app' \
@@ -76,9 +72,9 @@ help:
 		'  clean                Remove build/ and release/.' \
 		'' \
 		'Notes' \
-		'  The app and the embedded kbpulse CLI come from the Xcode project. The' \
-		'  Makefile wraps build-dmg.sh, which builds the app, signs it ad-hoc and' \
-		'  packages the DMG.' \
+		'  The build is Swift Package Manager only. `swift build` compiles the app' \
+		'  and the embedded kbpulse CLI; build-dmg.sh assembles the bundle by hand,' \
+		'  signs it ad-hoc and packages the DMG. Open Package.swift in Xcode if needed.' \
 		'  CHANGELOG.md follows the shared shape and `make test` checks it.' \
 		'  `make release` moves [Unreleased] to the version, runs the tests, builds' \
 		'  and verifies the artifacts, commits the bump and creates the annotated tag.' \
@@ -90,28 +86,17 @@ help:
 ## build — build the app and the embedded CLI
 
 build:
-	xcodebuild -project "$(PROJECT)" -scheme "$(SCHEME)" \
-		-configuration "$(CONFIGURATION)" \
-		-derivedDataPath "$(BUILD_DIR)/DerivedData" \
-		CODE_SIGNING_ALLOWED=NO build
+	@if [ "$(CONFIGURATION)" = Release ]; then \
+		swift build -c release; \
+	else \
+		swift build; \
+	fi
 
-## project — regenerate the Xcode project
-
-project:
-	xcodegen generate
-
-## test — the changelog check and the Xcode suite
+## test — the changelog check and the test suite
 
 test:
-	@if pgrep -x "$(APP_NAME)" >/dev/null; then \
-		echo "error: quit $(APP_NAME) before running tests; the test host uses the same bundle identifier."; \
-		exit 1; \
-	fi
 	./scripts/changelog.sh check
-	xcodebuild test -project "$(PROJECT)" -scheme "$(TEST_SCHEME)" \
-		-destination 'platform=macOS' \
-		-derivedDataPath "$(BUILD_DIR)/TestDerivedData" \
-		CODE_SIGNING_ALLOWED=NO
+	swift test
 
 ## app — both signed bundles
 

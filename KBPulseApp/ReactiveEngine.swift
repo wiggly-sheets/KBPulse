@@ -13,6 +13,7 @@ import ApplicationServices
 import Foundation
 import QuartzCore
 import os.log
+import KBPulseEngine
 
 final class ReactiveEngine {
     private static let log = OSLog(subsystem: "com.kbpulse.app", category: "ReactiveEngine")

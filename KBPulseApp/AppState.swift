@@ -12,6 +12,7 @@ import ServiceManagement
 import SwiftUI
 import AppKit
 import Combine
+import KBPulseEngine
 
 final class AppState: ObservableObject {
     enum IconDisplayMode: String, CaseIterable, Identifiable {

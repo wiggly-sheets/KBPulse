@@ -14,6 +14,7 @@
 //
 
 import Foundation
+import KBPulseEngine
 
 /// A hook action, typed. init(hookAction:) maps the six persisted hook
 /// strings; unknown strings (and "activate", which the engine never handled

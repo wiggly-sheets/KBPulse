@@ -8,6 +8,7 @@
 
 import AppKit
 import Foundation
+import KBPulseEngine
 
 protocol HapticPlayer: AnyObject {
     func tap(_ cue: HapticCue)
