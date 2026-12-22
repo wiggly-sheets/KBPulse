@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-22
+
 ### Changed
 
 - The build is Swift Package Manager only; the Xcode project and `make project` are gone. `make test` runs `swift test`.
