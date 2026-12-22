@@ -126,7 +126,7 @@ fi
 DMG_TEMP="$PROJECT_ROOT/build/dmg_temp-$ARCH"
 rm -rf "$DMG_TEMP"
 mkdir -p "$DMG_TEMP"
-cp -R "$APP_BUNDLE" "$DMG_TEMP/"
+cp -R "$APP_BUNDLE" "$DMG_TEMP/KBPulse.app"
 ln -s /Applications "$DMG_TEMP/Applications"
 
 echo "Creating DMG…"
